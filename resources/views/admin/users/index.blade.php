@@ -106,7 +106,7 @@
                         class="px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs focus:outline-none focus:border-teal-600">
                     <option value="">Semua Grup</option>
                     <option value="ADMIN" @selected($groupFilter === 'ADMIN')>Admin</option>
-                    <option value="ORG" @selected($groupFilter === 'ORG')>Pengaju Organisasi</option>
+                    <option value="MAIN_ENTITY" @selected($groupFilter === 'MAIN_ENTITY')>Pengaju Organisasi</option>
                     <option value="SCHOOL" @selected($groupFilter === 'SCHOOL')>Pengaju Sekolah</option>
                     <option value="CHECKER_ORG" @selected($groupFilter === 'CHECKER_ORG')>Checker Org</option>
                     <option value="CHECKER_YAYASAN" @selected($groupFilter === 'CHECKER_YAYASAN')>Checker Yayasan</option>
@@ -146,6 +146,7 @@
                             <th class="px-4 py-3">Nomor WA</th>
                             <th class="px-4 py-3">Kode Role</th>
                             <th class="px-4 py-3">Grup</th>
+                            <th class="px-4 py-3">Rekening Pencairan</th>
                             <th class="px-4 py-3 text-right">Aksi</th>
                         </tr>
                     </thead>
@@ -176,6 +177,20 @@
                                     </span>
                                 </td>
                                 <td class="px-4 py-3 text-slate-600">{{ $u->entity_group }}</td>
+                                <td class="px-4 py-3">
+                                    @if($u->fixed_disbursement_account)
+                                        <div class="font-medium text-slate-800">{{ $u->fixed_disbursement_account }}</div>
+                                        @if($u->lock_disbursement_account)
+                                            <span class="inline-flex items-center gap-1 mt-0.5 px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-semibold">
+                                                <i class="fa-solid fa-lock text-[9px]"></i> Tetap (Dikunci)
+                                            </span>
+                                        @else
+                                            <span class="inline-block mt-0.5 text-[10px] text-slate-400">Default (Bisa diubah)</span>
+                                        @endif
+                                    @else
+                                        <span class="text-slate-400 italic">Bebas diisi pengaju</span>
+                                    @endif
+                                </td>
                                 <td class="px-4 py-3 text-right whitespace-nowrap space-x-1.5">
                                     <button type="button"
                                             data-user="{{ json_encode($u) }}"
@@ -200,7 +215,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" class="px-4 py-10 text-center text-slate-400">Tidak ada akun yang cocok.</td>
+                                <td colspan="6" class="px-4 py-10 text-center text-slate-400">Tidak ada akun yang cocok.</td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -253,9 +268,39 @@
                 </div>
                 <div id="createCustomCodeWrap" class="hidden">
                     <label class="block font-semibold text-slate-700 mb-1">Kode Singkat Pengaju (Opsional)</label>
-                    <input type="text" name="custom_role_code" placeholder="Contoh: BEM, PANITIA_A, SMA_2"
+                    <input type="text" name="custom_role_code" placeholder="Contoh: PANITIA_A, SMA_2"
                            class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:border-teal-600">
                 </div>
+
+                <div class="pt-2 border-t border-slate-100 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-slate-700">Rekening Pencairan (Opsional)</span>
+                        <span class="text-[10px] text-slate-400">Khusus unit dengan rekening tetap</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Bank</label>
+                            <input type="text" name="bank_name" placeholder="BSI / BRI"
+                                class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 focus:outline-none focus:border-teal-600">
+                        </div>
+                        <div class="col-span-2">
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Nomor Rekening</label>
+                            <input type="text" name="account_number" placeholder="Contoh: 1234"
+                                class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 focus:outline-none focus:border-teal-600">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Atas Nama Pemilik Rekening</label>
+                        <input type="text" name="account_holder" placeholder="Contoh: ABC"
+                            class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 focus:outline-none focus:border-teal-600">
+                    </div>
+                    <label class="flex items-center gap-2 text-[11px] text-slate-700 font-medium cursor-pointer select-none">
+                        <input type="checkbox" name="lock_disbursement_account" value="1"
+                            class="rounded border-slate-300 text-teal-600 focus:ring-teal-500">
+                        <span>Kunci rekening ini (pengaju tidak bisa mengubah saat pengajuan)</span>
+                    </label>
+                </div>
+
                 <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
                     <button type="button" onclick="closeCreateUserModal()" class="px-3.5 py-2 rounded-lg border border-slate-200 text-slate-600 font-semibold">Batal</button>
                     <button type="submit" class="px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-semibold">Buat Akun</button>
@@ -312,6 +357,33 @@
                     <input type="text" name="password" placeholder="Kosongkan jika tidak ingin mengubah password"
                            class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:border-teal-600">
                 </div>
+
+                <div class="pt-2 border-t border-slate-100 space-y-2.5">
+                    <span class="block font-bold text-slate-700">Rekening Pencairan (Opsional)</span>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Bank</label>
+                            <input type="text" name="bank_name" id="editBankName" placeholder="BSI / BRI"
+                                class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 focus:outline-none focus:border-teal-600">
+                        </div>
+                        <div class="col-span-2">
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Nomor Rekening</label>
+                            <input type="text" name="account_number" id="editAccountNumber" placeholder="Contoh: 1234"
+                                class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 focus:outline-none focus:border-teal-600">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Atas Nama Pemilik Rekening</label>
+                        <input type="text" name="account_holder" id="editAccountHolder" placeholder="Contoh: ABC"
+                            class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 focus:outline-none focus:border-teal-600">
+                    </div>
+                    <label class="flex items-center gap-2 text-[11px] text-slate-700 font-medium cursor-pointer select-none">
+                        <input type="checkbox" name="lock_disbursement_account" id="editLockAccount" value="1"
+                            class="rounded border-slate-300 text-teal-600 focus:ring-teal-500">
+                        <span>Kunci rekening ini (pengaju tidak bisa mengubah saat pengajuan)</span>
+                    </label>
+                </div>
+
                 <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
                     <button type="button" onclick="closeEditUserModal()" class="px-3.5 py-2 rounded-lg border border-slate-200 text-slate-600 font-semibold">Batal</button>
                     <button type="submit" class="px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-semibold">Simpan Perubahan</button>
@@ -334,7 +406,7 @@
         }
 
         function mapUserToPreset(user) {
-            if (user.entity_group === 'ORG') return 'ORG_APPLICANT';
+            if (user.entity_group === 'MAIN_ENTITY' || user.entity_group === 'ORG') return 'ORG_APPLICANT';
             if (user.entity_group === 'SCHOOL') return 'SCHOOL_APPLICANT';
             return user.role_code;
         }
@@ -358,10 +430,36 @@
                 toggleEditCustomCode();
             }
 
+            const parsedAcc = parseFixedAccount(user.fixed_disbursement_account || '');
+            document.getElementById('editBankName').value = parsedAcc.bank;
+            document.getElementById('editAccountNumber').value = parsedAcc.number;
+            document.getElementById('editAccountHolder').value = parsedAcc.holder;
+            document.getElementById('editLockAccount').checked = Boolean(user.lock_disbursement_account);
             document.getElementById('editUserModal').classList.remove('hidden');
         }
         function closeEditUserModal() {
             document.getElementById('editUserModal').classList.add('hidden');
+        }
+        function parseFixedAccount(raw) {
+            if (!raw) return { bank: '', number: '', holder: '' };
+
+            let mainPart = raw;
+            let holder = '';
+            const holderMatch = raw.match(/^(.*?)\s*\(a\.n\.\s*(.+)\)$/i);
+            if (holderMatch) {
+                mainPart = holderMatch[1].trim();
+                holder = holderMatch[2].trim();
+            }
+
+            let bank = '';
+            let number = mainPart;
+            const bankMatch = mainPart.match(/^([A-Za-z0-9\s]+?)\s*-\s*(.+)$/);
+            if (bankMatch) {
+                bank = bankMatch[1].trim();
+                number = bankMatch[2].trim();
+            }
+
+            return { bank, number, holder };
         }
     </script>
 </body>

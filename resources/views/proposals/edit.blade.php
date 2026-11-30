@@ -62,11 +62,46 @@
                            class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs focus:outline-none focus:border-teal-600">
                 </div>
 
-                <div class="md:col-span-3">
-                    <label for="disbursement_account" class="block text-xs font-semibold text-slate-700 mb-1">Rekening Pencairan *</label>
-                    <input type="text" id="disbursement_account" name="disbursement_account"
-                           value="{{ old('disbursement_account', $proposal->disbursement_account) }}" required
-                           class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs focus:outline-none focus:border-teal-600">
+                @php
+                    $authUser = auth()->user();
+                    $isAccountLocked = $authUser->hasLockedDisbursementAccount();
+                @endphp
+
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="block text-xs font-semibold text-slate-700">Rekening Pencairan Dana</label>
+                        @if($isAccountLocked)
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-semibold">
+                                <i class="fa-solid fa-lock text-[9px]"></i> Rekening Tetap
+                            </span>
+                        @endif
+                    </div>
+
+                    @if($isAccountLocked)
+                        {{-- Tampilan terkunci: hanya menampilkan rekening yang sudah ditetapkan Admin --}}
+                        <div class="relative">
+                            <input type="text"
+                                name="disbursement_account"
+                                value="{{ $authUser->fixed_disbursement_account }}"
+                                readonly
+                                tabindex="-1"
+                                class="w-full px-3 py-2 pr-9 rounded-lg border border-slate-300 bg-slate-100 text-slate-700 text-xs font-semibold cursor-not-allowed select-none focus:outline-none">
+                            <span class="absolute inset-y-0 right-3 flex items-center text-slate-400">
+                                <i class="fa-solid fa-lock text-xs"></i>
+                            </span>
+                        </div>
+                        <p class="text-[11px] text-slate-500 mt-1">
+                            Rekening pencairan telah ditetapkan oleh Admin dan tidak dapat diubah.
+                        </p>
+                    @else
+                        {{-- Tampilan normal jika akun belum memiliki rekening tetap --}}
+                        <input type="text"
+                            name="disbursement_account"
+                            value="{{ old('disbursement_account', $proposal->disbursement_account ?? '') }}"
+                            required
+                            placeholder="Contoh: BSI - 1234567890 (a.n. Nama Penerima)"
+                            class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs focus:outline-none focus:border-teal-600">
+                    @endif
                 </div>
 
                 <div class="md:col-span-2">

@@ -20,7 +20,7 @@ class AdminUserController extends Controller
             'CHECKER_ORG'      => ['label' => 'Checker Organisasi',          'group' => 'CHECKER_ORG'],
             'CHECKER_YAYASAN'  => ['label' => 'Checker Yayasan',             'group' => 'CHECKER_YAYASAN'],
             'KU'               => ['label' => 'Keuangan (KU / Pencairan)',   'group' => 'KU'],
-            'ORG_APPLICANT'    => ['label' => 'Pengaju Organisasi / Divisi', 'group' => 'ORG'],
+            'ORG_APPLICANT'    => ['label' => 'Pengaju Organisasi / Divisi', 'group' => 'MAIN_ENTITY'],
             'SCHOOL_APPLICANT' => ['label' => 'Pengaju Sekolah / Pondok',    'group' => 'SCHOOL'],
         ];
     }
@@ -40,6 +40,20 @@ class AdminUserController extends Controller
             return '62' . substr($digits, 1);
         }
         return $digits;
+    }
+
+    private function formatFixedAccount(?string $bank, ?string $number, ?string $holder): ?string
+    {
+        $bank = strtoupper(trim((string) $bank));
+        $number = trim((string) $number);
+        $holder = trim((string) $holder);
+
+        if ($number === '' && $holder === '') {
+            return null;
+        }
+
+        $prefix = $bank !== '' ? "{$bank} - {$number}" : $number;
+        return $holder !== '' ? "{$prefix} (a.n. {$holder})" : $prefix;
     }
 
     public function index(Request $request)
@@ -93,15 +107,21 @@ class AdminUserController extends Controller
         ]);
 
         $validated = $request->validate([
-            'name'             => ['required', 'string', 'max:120'],
-            'username'         => ['required', 'string', 'max:50', 'alpha_dash', 'unique:users,username'],
-            'wa_phone'         => ['nullable', 'string', 'max:25'],
-            'password'         => ['required', 'string', 'min:6'],
-            'role_preset'      => ['required', Rule::in(array_keys(self::roleOptions()))],
-            'custom_role_code' => ['nullable', 'string', 'max:40'],
+            'name'                      => ['required', 'string', 'max:120'],
+            'username'                  => ['required', 'string', 'max:50', 'alpha_dash', 'unique:users,username'],
+            'wa_phone'                  => ['nullable', 'string', 'max:25'],
+            'password'                  => ['required', 'string', 'min:6'],
+            'role_preset'               => ['required', Rule::in(array_keys(self::roleOptions()))],
+            'custom_role_code'          => ['nullable', 'string', 'max:40'],
+            'bank_name'                 => ['nullable', 'string', 'max:50'],
+            'account_number'            => ['nullable', 'string', 'max:50', 'required_with:account_holder,bank_name', 'required_if:lock_disbursement_account,1'],
+            'account_holder'            => ['nullable', 'string', 'max:120', 'required_with:account_number', 'required_if:lock_disbursement_account,1'],
+            'lock_disbursement_account' => ['nullable', 'boolean'],
         ], [
-            'username.unique'     => 'Username tersebut sudah digunakan akun lain.',
-            'username.alpha_dash' => 'Username hanya boleh huruf, angka, strip (-), atau underscore (_).',
+            'username.unique'            => 'Username tersebut sudah digunakan akun lain.',
+            'username.alpha_dash'        => 'Username hanya boleh huruf, angka, strip (-), atau underscore (_).',
+            'account_number.required_if' => 'Nomor rekening wajib diisi jika opsi kunci rekening diaktifkan.',
+            'account_holder.required_if' => 'Nama pemilik rekening wajib diisi jika opsi kunci rekening diaktifkan.',
         ]);
 
         $preset = self::roleOptions()[$validated['role_preset']];
@@ -112,15 +132,23 @@ class AdminUserController extends Controller
             $roleCode = $custom !== '' ? $custom : $validated['role_preset'];
         }
 
+        $fixedAccount = $this->formatFixedAccount(
+            $validated['bank_name'] ?? null,
+            $validated['account_number'] ?? null,
+            $validated['account_holder'] ?? null
+        );
+
         User::create([
-            'name'         => trim($validated['name']),
-            'username'     => $validated['username'],
-            'email'        => null,
-            'wa_phone'     => $validated['wa_phone'],
-            'password'     => Hash::make($validated['password']),
-            'role_code'    => $roleCode,
-            'entity_group' => $preset['group'],
-            'yayasan_mode' => 'FUND_PROVIDER',
+            'name'                       => trim($validated['name']),
+            'username'                   => $validated['username'],
+            'email'                      => null,
+            'wa_phone'                   => $validated['wa_phone'],
+            'password'                   => Hash::make($validated['password']),
+            'role_code'                  => $roleCode,
+            'entity_group'               => $preset['group'],
+            'yayasan_mode'               => 'FUND_PROVIDER',
+            'fixed_disbursement_account' => $fixedAccount,
+            'lock_disbursement_account'  => $fixedAccount !== null,
         ]);
 
         return back()->with('success', "Akun '{$validated['name']}' (@{$validated['username']}) berhasil dibuat.");
@@ -136,21 +164,35 @@ class AdminUserController extends Controller
         ]);
 
         $validated = $request->validate([
-            'name'             => ['required', 'string', 'max:120'],
-            'username'         => ['required', 'string', 'max:50', 'alpha_dash', Rule::unique('users', 'username')->ignore($user->id)],
-            'wa_phone'         => ['nullable', 'string', 'max:25'],
-            'password'         => ['nullable', 'string', 'min:6'],
-            'role_preset'      => ['nullable', Rule::in(array_keys(self::roleOptions()))],
-            'custom_role_code' => ['nullable', 'string', 'max:40'],
+            'name'                      => ['required', 'string', 'max:120'],
+            'username'                  => ['required', 'string', 'max:50', 'alpha_dash', Rule::unique('users', 'username')->ignore($user->id)],
+            'wa_phone'                  => ['nullable', 'string', 'max:25'],
+            'password'                  => ['nullable', 'string', 'min:6'],
+            'role_preset'               => ['nullable', Rule::in(array_keys(self::roleOptions()))],
+            'custom_role_code'          => ['nullable', 'string', 'max:40'],
+            'bank_name'                 => ['nullable', 'string', 'max:50'],
+            'account_number'            => ['nullable', 'string', 'max:50', 'required_with:account_holder,bank_name', 'required_if:lock_disbursement_account,1'],
+            'account_holder'            => ['nullable', 'string', 'max:120', 'required_with:account_number', 'required_if:lock_disbursement_account,1'],
+            'lock_disbursement_account' => ['nullable', 'boolean'],
         ], [
-            'username.unique'     => 'Username tersebut sudah digunakan akun lain.',
-            'username.alpha_dash' => 'Username hanya boleh huruf, angka, strip (-), atau underscore (_).',
+            'username.unique'            => 'Username tersebut sudah digunakan akun lain.',
+            'username.alpha_dash'        => 'Username hanya boleh huruf, angka, strip (-), atau underscore (_).',
+            'account_number.required_if' => 'Nomor rekening wajib diisi jika opsi kunci rekening diaktifkan.',
+            'account_holder.required_if' => 'Nama pemilik rekening wajib diisi jika opsi kunci rekening diaktifkan.',
         ]);
 
+        $fixedAccount = $this->formatFixedAccount(
+            $validated['bank_name'] ?? null,
+            $validated['account_number'] ?? null,
+            $validated['account_holder'] ?? null
+        );
+
         $payload = [
-            'name'     => trim($validated['name']),
-            'username' => $validated['username'],
-            'wa_phone' => $validated['wa_phone'],
+            'name'                       => trim($validated['name']),
+            'username'                   => $validated['username'],
+            'wa_phone'                   => $validated['wa_phone'],
+            'fixed_disbursement_account' => $fixedAccount,
+            'lock_disbursement_account'  => $fixedAccount !== null,
         ];
 
         if (!empty($validated['password'])) {

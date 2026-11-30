@@ -77,6 +77,12 @@ class ProposalController extends Controller
      */
     public function store(Request $request)
     {
+        if ($request->user()->hasLockedDisbursementAccount()) {
+            $request->merge([
+                'disbursement_account' => $request->user()->fixed_disbursement_account,
+            ]);
+        }
+
         /** @var User $user */
         $user = Auth::user();
         abort_unless($user->isApplicant(), 403, 'Peran Anda tidak memiliki akses untuk membuat pengajuan.');
@@ -87,6 +93,12 @@ class ProposalController extends Controller
         $attachmentPath = null;
         if ($request->hasFile('attachment')) {
             $attachmentPath = $request->file('attachment')->store('attachments', 'public');
+        }
+
+        if ($request->user()->hasLockedDisbursementAccount()) {
+            $request->merge([
+                'disbursement_account' => $request->user()->fixed_disbursement_account,
+            ]);
         }
 
         $recipientType = $user->entity_group === 'SCHOOL' ? 'YAYASAN' : 'PEMBERI_ANGGARAN';
@@ -240,6 +252,12 @@ class ProposalController extends Controller
      */
     public function resubmit(Request $request, Proposal $proposal)
     {
+        if ($request->user()->hasLockedDisbursementAccount()) {
+            $request->merge([
+                'disbursement_account' => $request->user()->fixed_disbursement_account,
+            ]);
+        }
+        
         /** @var User $user */
         $user = Auth::user();
         abort_unless(
