@@ -361,6 +361,23 @@
                     @endif
                 </nav>
 
+                {{-- Div Khusus Arsip Pengajuan Selesai Tahap LPJ --}}
+                <div class="mt-4 pt-4 border-t border-slate-200">
+                    <div class="px-3 mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                        Arsip Pertanggungjawaban
+                    </div>
+                    <a href="{{ route('proposals.index', ['stage' => 'lpj_completed']) }}"
+                    class="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition {{ request('stage') === 'lpj_completed' ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-600 hover:bg-emerald-50 hover:text-emerald-700' }}">
+                        <span class="flex items-center gap-2.5">
+                            <i class="fa-solid fa-file-circle-check w-4 text-center"></i>
+                            <span>Selesai (LPJ)</span>
+                        </span>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ request('stage') === 'lpj_completed' ? 'bg-white/20 text-white' : 'bg-emerald-100 text-emerald-700' }}">
+                            {{ $sidebarLpjCompletedCount ?? 0 }}
+                        </span>
+                    </a>
+                </div>
+
                 {{-- Sidebar Footer --}}
                 <div class="p-3 border-t border-slate-200 space-y-1.5">
                     <button type="button" onclick="toggleGuideModal()" title="Panduan Alur"

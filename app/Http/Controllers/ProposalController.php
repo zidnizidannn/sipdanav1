@@ -37,23 +37,33 @@ class ProposalController extends Controller
             $query->where('user_id', $user->id);
         }
 
-        // 1. Ambil seluruh data sesuai peran DULU untuk angka 6 kartu statistik
+        // Ambil seluruh data sesuai peran DULU untuk angka 6 kartu statistik
         $allProposals = $query->get();
+        $lpjCompletedProposals = $allProposals->filter(fn ($p) => $p->isLpjCompleted())->values();
+        $activeProposals = $allProposals->reject(fn ($p) => $p->isLpjCompleted())->values();
 
         $stats = [
-            'waiting_examination'  => $allProposals->where('status', Proposal::STATUS_WAITING_EXAMINATION)->count(),
-            'revision'             => $allProposals->where('status', Proposal::STATUS_REVISION)->count(),
-            'waiting_approval'     => $allProposals->where('status', Proposal::STATUS_WAITING_APPROVAL)->count(),
-            'waiting_disbursement' => $allProposals->where('status', Proposal::STATUS_WAITING_DISBURSEMENT)->count(),
-            'completed'            => $allProposals->where('status', Proposal::STATUS_COMPLETED)->count(),
-            'total_count'          => $allProposals->count(),
-            'total_nominal'        => $allProposals->sum(fn ($p) => $p->items->sum(fn ($i) => $i->qty * $i->unit_price)),
+            'waiting_examination'   => $activeProposals->where('status', Proposal::STATUS_WAITING_EXAMINATION)->count(),
+            'revision'              => $activeProposals->where('status', Proposal::STATUS_REVISION)->count(),
+            'waiting_approval'      => $activeProposals->where('status', Proposal::STATUS_WAITING_APPROVAL)->count(),
+            'waiting_disbursement'  => $activeProposals->where('status', Proposal::STATUS_WAITING_DISBURSEMENT)->count(),
+            'completed'             => $activeProposals->where('status', Proposal::STATUS_COMPLETED)->count(),
+            'lpj_completed'         => $lpjCompletedProposals->count(),
+            'lpj_completed_nominal' => $lpjCompletedProposals->sum(
+                fn ($p) => (float) ($p->lpjReport?->total_actual ?? $p->lpjReport?->disbursed_amount ?? 0)
+            ),
+            'total_count'           => $activeProposals->count(),
+            'total_nominal'         => $activeProposals->sum(fn ($p) => $p->items->sum(fn ($i) => $i->qty * $i->unit_price)),
         ];
 
-        // 2. Baru filter daftar tabel jika user mengklik kartu/dropdown status
-        $proposals = $request->filled('status')
-            ? $allProposals->where('status', (string) $request->input('status'))->values()
-            : $allProposals;
+        // Baru filter daftar tabel jika user mengklik kartu/dropdown status
+        if ($request->query('stage') === 'lpj_completed') {
+            $proposals = $lpjCompletedProposals;
+        } elseif ($request->filled('status')) {
+            $proposals = $activeProposals->where('status', (string) $request->input('status'))->values();
+        } else {
+            $proposals = $activeProposals;
+        }
 
         return view('proposals.index', compact('proposals', 'stats', 'user'));
     }
@@ -145,7 +155,7 @@ class ProposalController extends Controller
         $user = Auth::user();
         abort_unless($this->canViewProposal($user, $proposal), 403, 'Anda tidak berhak mengakses pengajuan ini.');
 
-        $proposal->load(['user', 'items.priceCap', 'histories']);
+        $proposal->load(['user', 'items.priceCap', 'histories', 'lpjReport']);
 
         return view('proposals.show', compact('proposal', 'user'));
     }
@@ -523,6 +533,8 @@ class ProposalController extends Controller
                 'disbursement_note' => $validated['disbursement_note'],
                 'disbursed_at'      => now(),
             ]);
+
+            \App\Models\LpjReport::initializeFromProposal($proposal);
 
             ProposalHistory::create([
                 'proposal_id' => $proposal->id,

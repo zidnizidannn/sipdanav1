@@ -6,6 +6,7 @@ use App\Http\Controllers\PriceCapController;
 use App\Http\Controllers\ProposalController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\AdminDashboardController;
+use App\Http\Controllers\LpjController;
 use App\Http\Middleware\RedirectAdminToDashboard;
 
 use Illuminate\Support\Facades\Route;
@@ -50,5 +51,12 @@ Route::middleware('auth')->group(function () {
         Route::post('/proposals/{proposal}/approve', [ProposalController::class, 'approve'])->name('proposals.approve');
         Route::post('/proposals/{proposal}/escalate', [ProposalController::class, 'escalate'])->name('proposals.escalate');
         Route::post('/proposals/{proposal}/disburse', [ProposalController::class, 'disburse'])->name('proposals.disburse');
+
+        Route::get('/proposals/{proposal}/lpj', [LpjController::class, 'show'])->name('lpj.show');
+        Route::post('/proposals/{proposal}/lpj/receipts', [LpjController::class, 'uploadReceipt'])->name('lpj.receipts.store');
+        Route::delete('/proposals/{proposal}/lpj/receipts/{receipt}', [LpjController::class, 'deleteReceipt'])->name('lpj.receipts.destroy');
+        Route::post('/proposals/{proposal}/lpj/save', [LpjController::class, 'save'])->name('lpj.save');
+        Route::post('/proposals/{proposal}/lpj/review', [LpjController::class, 'review'])->name('lpj.review');
+        Route::get('/proposals/{proposal}/lpj/print', [LpjController::class, 'print'])->name('lpj.print');
     });
 });

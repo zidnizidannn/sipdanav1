@@ -57,4 +57,19 @@ class Proposal extends Model
     {
         return $this->items->sum(fn ($item) => $item->qty * $item->unit_price);
     }
+
+    public function lpjReport(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(LpjReport::class);
+    }
+
+    public function isDisbursed(): bool
+    {
+        return $this->disbursed_at !== null || $this->status === 'DISBURSED';
+    }
+
+    public function isLpjCompleted(): bool
+    {
+        return $this->lpjReport?->status === 'APPROVED';
+    }
 }

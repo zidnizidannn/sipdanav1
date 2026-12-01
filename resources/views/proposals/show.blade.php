@@ -40,8 +40,9 @@
             'WAITING_DISBURSEMENT' => ['label' => 'Menunggu Pencairan',   'cls' => 'bg-emerald-50 text-emerald-800 border-emerald-200', 'dot' => 'bg-emerald-500'],
             'COMPLETED'            => ['label' => 'Selesai',              'cls' => 'bg-teal-900 text-white border-teal-900',       'dot' => 'bg-teal-300'],
         ];
-        $st = $statusBadges[$proposal->status] ?? ['label' => $proposal->status, 'cls' => 'bg-slate-100 text-slate-700 border-slate-200', 'dot' => 'bg-slate-400'];
-    @endphp
+        $st = $proposal->isLpjCompleted()
+            ? ['label' => 'Selesai (LPJ)', 'cls' => 'bg-emerald-100 text-emerald-800 border-emerald-200', 'dot' => 'bg-emerald-600']
+            : ($statusBadges[$proposal->status] ?? ['label' => $proposal->status, 'cls' => 'bg-slate-100 text-slate-700 border-slate-200', 'dot' => 'bg-slate-400']);    @endphp
 
     <div class="space-y-5">
         {{-- Top Bar Navigation --}}
@@ -56,6 +57,39 @@
                 </a>
             @endif
         </div>
+
+        @if($proposal->isDisbursed())
+            @php $lpjInfo = $proposal->lpjReport; @endphp
+            <div class="mb-4 p-4 rounded-xl border {{ $lpjInfo?->status === 'APPROVED' ? 'bg-emerald-50 border-emerald-200' : 'bg-teal-50 border-teal-200' }} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-bold text-slate-900">Laporan Pertanggungjawaban (LPJ)</span>
+                        @php
+                            $lpjBadge = match($lpjInfo?->status ?? 'DRAFT') {
+                                'APPROVED'  => ['label' => 'LPJ Disahkan', 'class' => 'bg-emerald-600 text-white'],
+                                'SUBMITTED' => ['label' => 'Menunggu Verifikasi', 'class' => 'bg-amber-500 text-white'],
+                                'REVISION'  => ['label' => 'Perlu Revisi LPJ', 'class' => 'bg-rose-600 text-white'],
+                                default     => ['label' => 'Belum Diisi / Draf', 'class' => 'bg-slate-700 text-white'],
+                            };
+                        @endphp
+                        <span class="px-2 py-0.5 rounded text-[10px] font-semibold {{ $lpjBadge['class'] }}">
+                            {{ $lpjBadge['label'] }}
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-slate-600 mt-0.5">
+                        {{ auth()->id() === $proposal->user_id
+                            ? 'Lengkapi realisasi harga riil, unggah bukti nota (bisa 1 nota untuk beberapa item), dan lampirkan bukti transfer jika ada sisa dana.'
+                            : 'Lihat rincian penggunaan dana riil, bukti nota, serta status pengembalian sisa dana.' }}
+                    </p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <a href="{{ route('lpj.show', $proposal) }}"
+                    class="px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold transition">
+                        {{ auth()->id() === $proposal->user_id ? 'Isi / Kelola LPJ' : 'Buka Dokumen LPJ' }}
+                    </a>
+                </div>
+            </div>
+        @endif
 
         {{-- Banner Info Pencairan KU jika COMPLETED --}}
         @if($proposal->status === 'COMPLETED')
