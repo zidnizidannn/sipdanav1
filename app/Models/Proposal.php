@@ -13,6 +13,7 @@ class Proposal extends Model
     public const STATUS_WAITING_APPROVAL    = 'WAITING_APPROVAL';    // Menunggu Persetujuan
     public const STATUS_WAITING_DISBURSEMENT= 'WAITING_DISBURSEMENT';// Menunggu Pencairan
     public const STATUS_COMPLETED           = 'COMPLETED';           // Selesai
+    public const STATUS_DISBURSED = self::STATUS_COMPLETED;
 
     protected $fillable = [
         'code',
@@ -65,11 +66,12 @@ class Proposal extends Model
 
     public function isDisbursed(): bool
     {
-        return $this->disbursed_at !== null || $this->status === 'DISBURSED';
+        return $this->disbursed_at !== null || $this->status === self::STATUS_COMPLETED;
     }
 
     public function isLpjCompleted(): bool
     {
-        return $this->lpjReport?->status === 'APPROVED';
+        return $this->lpjReport?->status === 'APPROVED'
+            && !$this->lpjReport?->hasPendingReimbursement();
     }
 }

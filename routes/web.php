@@ -58,5 +58,6 @@ Route::middleware('auth')->group(function () {
         Route::post('/proposals/{proposal}/lpj/save', [LpjController::class, 'save'])->name('lpj.save');
         Route::post('/proposals/{proposal}/lpj/review', [LpjController::class, 'review'])->name('lpj.review');
         Route::get('/proposals/{proposal}/lpj/print', [LpjController::class, 'print'])->name('lpj.print');
+        Route::post('/proposals/{proposal}/lpj/reimburse', [LpjController::class, 'reimburse'])->name('lpj.reimburse');
     });
 });

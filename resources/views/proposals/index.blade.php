@@ -85,42 +85,42 @@
     {{-- Baris 1: 6 Kartu Tahapan Pengajuan (Sejajar & Seragam) --}}
     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
         <a href="{{ route('proposals.index', ['status' => 'WAITING_EXAMINATION']) }}"
-        class="bg-white rounded-xl border {{ request('status') === 'WAITING_EXAMINATION' ? 'border-amber-400 ring-2 ring-amber-100' : 'border-slate-200 hover:border-slate-300' }} p-4 transition">
+           class="bg-white rounded-xl border {{ request('status') === 'WAITING_EXAMINATION' ? 'border-amber-400 ring-2 ring-amber-100' : 'border-slate-200 hover:border-slate-300' }} p-4 transition">
             <p class="text-xs font-medium text-slate-500">Menunggu Pemeriksaan</p>
             <p class="text-2xl font-bold text-amber-500 mt-2">{{ $stats['waiting_examination'] }}</p>
             <p class="text-[11px] text-slate-400 mt-1">Tahap Checker</p>
         </a>
 
         <a href="{{ route('proposals.index', ['status' => 'REVISION']) }}"
-        class="bg-white rounded-xl border {{ request('status') === 'REVISION' ? 'border-rose-400 ring-2 ring-rose-100' : 'border-slate-200 hover:border-slate-300' }} p-4 transition">
+           class="bg-white rounded-xl border {{ request('status') === 'REVISION' ? 'border-rose-400 ring-2 ring-rose-100' : 'border-slate-200 hover:border-slate-300' }} p-4 transition">
             <p class="text-xs font-medium text-slate-500">Revisi</p>
             <p class="text-2xl font-bold text-rose-600 mt-2">{{ $stats['revision'] }}</p>
             <p class="text-[11px] text-slate-400 mt-1">Perlu perbaikan</p>
         </a>
 
         <a href="{{ route('proposals.index', ['status' => 'WAITING_APPROVAL']) }}"
-        class="bg-white rounded-xl border {{ request('status') === 'WAITING_APPROVAL' ? 'border-sky-400 ring-2 ring-sky-100' : 'border-slate-200 hover:border-slate-300' }} p-4 transition">
+           class="bg-white rounded-xl border {{ request('status') === 'WAITING_APPROVAL' ? 'border-sky-400 ring-2 ring-sky-100' : 'border-slate-200 hover:border-slate-300' }} p-4 transition">
             <p class="text-xs font-medium text-slate-500">Menunggu Persetujuan</p>
             <p class="text-2xl font-bold text-sky-600 mt-2">{{ $stats['waiting_approval'] }}</p>
             <p class="text-[11px] text-slate-400 mt-1">Tahap ACC</p>
         </a>
 
         <a href="{{ route('proposals.index', ['status' => 'WAITING_DISBURSEMENT']) }}"
-        class="bg-white rounded-xl border {{ request('status') === 'WAITING_DISBURSEMENT' ? 'border-teal-400 ring-2 ring-teal-100' : 'border-slate-200 hover:border-slate-300' }} p-4 transition">
+           class="bg-white rounded-xl border {{ request('status') === 'WAITING_DISBURSEMENT' ? 'border-teal-400 ring-2 ring-teal-100' : 'border-slate-200 hover:border-slate-300' }} p-4 transition">
             <p class="text-xs font-medium text-slate-500">Menunggu Pencairan</p>
             <p class="text-2xl font-bold text-teal-600 mt-2">{{ $stats['waiting_disbursement'] }}</p>
             <p class="text-[11px] text-slate-400 mt-1">Diproses KU</p>
         </a>
 
         <a href="{{ route('proposals.index', ['status' => 'COMPLETED']) }}"
-        class="bg-white rounded-xl border {{ request('status') === 'COMPLETED' ? 'border-teal-500 ring-2 ring-teal-100' : 'border-slate-200 hover:border-slate-300' }} p-4 transition">
+           class="bg-white rounded-xl border {{ request('status') === 'COMPLETED' ? 'border-teal-500 ring-2 ring-teal-100' : 'border-slate-200 hover:border-slate-300' }} p-4 transition">
             <p class="text-xs font-medium text-slate-500">Dana Cair</p>
             <p class="text-2xl font-bold text-teal-700 mt-2">{{ $stats['completed'] }}</p>
             <p class="text-[11px] text-slate-400 mt-1">Menunggu / proses LPJ</p>
         </a>
 
         <a href="{{ route('proposals.index', ['stage' => 'lpj_completed']) }}"
-        class="bg-white rounded-xl border {{ request('stage') === 'lpj_completed' ? 'border-emerald-500 ring-2 ring-emerald-100' : 'border-slate-200 hover:border-emerald-300' }} p-4 transition">
+           class="bg-white rounded-xl border {{ request('stage') === 'lpj_completed' ? 'border-emerald-500 ring-2 ring-emerald-100' : 'border-slate-200 hover:border-emerald-300' }} p-4 transition">
             <p class="text-xs font-medium text-emerald-700">Selesai (LPJ)</p>
             <p class="text-2xl font-bold text-emerald-600 mt-2">{{ $stats['lpj_completed'] }}</p>
             <p class="text-[11px] text-slate-500 font-medium mt-1">
@@ -149,7 +149,7 @@
     </div>
 
     {{-- Pencarian & Filter Instan --}}
-    <div class="bg-white rounded-xl border border-slate-200 p-4 mb-5">
+    <div class="bg-white rounded-xl border border-slate-200 p-4 mt-5 mb-5">
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div class="md:col-span-2 relative">
                 <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
@@ -171,6 +171,40 @@
         </div>
     </div>
 
+    {{-- [NOMOR 6 - BAGIAN A1] Banner Notifikasi Otomatis Talangan untuk KU --}}
+    @php
+        $pendingTalanganList = $proposals->filter(
+            fn ($item) => $item->lpjReport?->status === 'APPROVED' && $item->lpjReport?->hasPendingReimbursement()
+        );
+    @endphp
+
+    @if($user->isKu() && $pendingTalanganList->isNotEmpty())
+        <div class="mb-5 p-4 rounded-xl bg-amber-50 border border-amber-300 space-y-2">
+            <div class="flex items-center justify-between text-xs">
+                <span class="font-bold text-amber-900">
+                    <i class="fa-solid fa-bell text-amber-600 mr-1.5"></i>
+                    Perhatian KU: Ada {{ $pendingTalanganList->count() }} LPJ dengan Dana Talangan Menunggu Transfer
+                </span>
+            </div>
+            <div class="divide-y divide-amber-200/70 text-xs">
+                @foreach($pendingTalanganList as $tp)
+                    <div class="py-1.5 flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <span class="font-bold text-slate-900">#{{ $tp->code }}</span> — {{ $tp->title }}
+                            <span class="text-slate-600">({{ $tp->user?->name }})</span> &bull;
+                            Rek: <strong class="text-slate-900">{{ $tp->disbursement_account }}</strong> &bull;
+                            Talangan: <strong class="text-rose-700">Rp {{ number_format($tp->lpjReport->talanganAmount(), 0, ',', '.') }}</strong>
+                        </div>
+                        <a href="{{ route('lpj.show', $tp) }}"
+                           class="px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold text-[11px] transition">
+                            Transfer Talangan &rarr;
+                        </a>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    @endif
+
     {{-- Tabel Daftar Pengajuan --}}
     <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
         <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
@@ -181,7 +215,7 @@
         </div>
 
         @if(request('stage') === 'lpj_completed')
-            <div class="mb-3 px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between text-xs">
+            <div class="m-4 px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between text-xs">
                 <span class="font-semibold text-emerald-800">
                     <i class="fa-solid fa-file-circle-check mr-1.5"></i> Menampilkan Arsip Pengajuan yang Sudah Selesai Tahap LPJ
                 </span>
@@ -216,9 +250,15 @@
                             @php
                                 $total = $p->items->sum(fn($i) => $i->qty * $i->unit_price);
                                 $uncheckCount = $p->items->where('is_checked', false)->count();
+
+                                // [NOMOR 6 - BAGIAN A2] Cek status talangan menunggu transfer KU
+                                $hasPendingTalangan = $p->lpjReport?->status === 'APPROVED' && $p->lpjReport?->hasPendingReimbursement();
+
                                 $st = $p->isLpjCompleted()
                                     ? ['label' => 'Selesai (LPJ)', 'cls' => 'bg-emerald-100 text-emerald-800 border-emerald-200', 'dot' => 'bg-emerald-600']
-                                    : ($statusBadges[$p->status] ?? ['label' => $p->status, 'cls' => 'bg-slate-100 text-slate-700 border-slate-200', 'dot' => 'bg-slate-400']);
+                                    : ($hasPendingTalangan
+                                        ? ['label' => 'Talangan (Menunggu KU)', 'cls' => 'bg-amber-100 text-amber-900 border-amber-300', 'dot' => 'bg-amber-600']
+                                        : ($statusBadges[$p->status] ?? ['label' => $p->status, 'cls' => 'bg-slate-100 text-slate-700 border-slate-200', 'dot' => 'bg-slate-400']));
 
                                 $isInspectable = ($user->isChecker() && $p->status === 'WAITING_EXAMINATION')
                                     || ($user->role_code === 'PEMBERI_ANGGARAN' && in_array($p->status, ['WAITING_EXAMINATION', 'WAITING_APPROVAL']))
@@ -288,6 +328,11 @@
                                     @elseif($isRevisable)
                                         <a href="{{ route('proposals.edit', $p) }}" class="inline-block px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold transition">
                                             Revisi ({{ $uncheckCount }})
+                                        </a>
+                                    @elseif($hasPendingTalangan)
+                                        {{-- [NOMOR 6 - BAGIAN A3] Tombol aksi saat menunggu transfer talangan KU --}}
+                                        <a href="{{ route('lpj.show', $p) }}" class="inline-block px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold transition">
+                                            {{ $user->isKu() ? 'Transfer Talangan' : 'Lihat LPJ' }}
                                         </a>
                                     @elseif($p->isLpjCompleted())
                                         <a href="{{ route('lpj.show', $p) }}" class="inline-block px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold transition">

@@ -16,6 +16,11 @@ class LpjReport extends Model
         'total_actual',
         'remaining_amount',
         'return_transfer_proof_path',
+        'reimbursement_status',
+        'reimbursement_proof_path',
+        'reimbursement_note',
+        'reimbursed_by',
+        'reimbursed_at',
         'summary_note',
         'submitted_at',
         'reviewed_by',
@@ -31,6 +36,7 @@ class LpjReport extends Model
             'remaining_amount' => 'decimal:2',
             'submitted_at'     => 'datetime',
             'reviewed_at'      => 'datetime',
+            'reimbursed_at'    => 'datetime',
         ];
     }
 
@@ -99,5 +105,30 @@ class LpjReport extends Model
 
             return $report;
         });
+    }
+
+    public function reimburser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reimbursed_by');
+    }
+
+    public function hasTalangan(): bool
+    {
+        return (float) $this->remaining_amount < 0;
+    }
+
+    public function talanganAmount(): float
+    {
+        return max(0, -(float) $this->remaining_amount);
+    }
+
+    public function hasPendingReimbursement(): bool
+    {
+        return $this->hasTalangan() && $this->reimbursement_status === 'PENDING';
+    }
+
+    public function isReimbursementPaid(): bool
+    {
+        return $this->hasTalangan() && $this->reimbursement_status === 'PAID';
     }
 }

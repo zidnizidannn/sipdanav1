@@ -304,17 +304,37 @@
                 </div>
             @endif
 
-            {{-- Sisa Dana & Catatan Pelaksanaan --}}
+            {{-- Sisa Dana, Talangan & Catatan Pelaksanaan --}}
             <div class="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
-                <h2 class="text-sm font-bold text-slate-800">Sisa Dana &amp; Catatan Pertanggungjawaban</h2>
+                <h2 class="text-sm font-bold text-slate-800">Sisa Dana, Talangan &amp; Catatan Pertanggungjawaban</h2>
 
-                <div id="returnProofSection" class="{{ (float) $lpj->remaining_amount > 0 ? '' : 'hidden' }} p-4 rounded-xl bg-amber-50 border border-amber-200 space-y-2">
+                {{-- A. Jika Ada Sisa Dana -> Tampilkan Rekening KU dari Admin --}}
+                <div id="returnProofSection" class="{{ (float) $lpj->remaining_amount > 0 ? '' : 'hidden' }} p-4 rounded-xl bg-amber-50 border border-amber-200 space-y-3">
                     <div class="text-xs font-bold text-amber-900">
-                        <i class="fa-solid fa-triangle-exclamation mr-1"></i> Terdapat Sisa Dana yang Harus Dikembalikan
+                        <i class="fa-solid fa-triangle-exclamation mr-1"></i> Terdapat Sisa Dana yang Harus Ditransfer ke Rekening Keuangan (KU)
                     </div>
+
+                    <div class="p-3 rounded-lg bg-white border border-amber-200 text-xs space-y-1">
+                        <div class="text-[11px] font-semibold text-slate-500 uppercase">Rekening Tujuan Pengembalian (Keuangan / KU):</div>
+                        @if($kuAccounts->isNotEmpty())
+                            @foreach($kuAccounts as $kuAcc)
+                                <div class="font-bold text-slate-900">
+                                    <i class="fa-solid fa-building-columns text-teal-700 mr-1"></i>
+                                    {{ $kuAcc->fixed_disbursement_account }}
+                                    <span class="text-[11px] font-normal text-slate-500">({{ $kuAcc->name }})</span>
+                                </div>
+                            @endforeach
+                        @else
+                            <div class="text-rose-600 font-medium">
+                                Nomor rekening KU belum diatur oleh Admin di menu Kelola Akun. Silakan konfirmasi ke bagian Keuangan (KU).
+                            </div>
+                        @endif
+                    </div>
+
                     <p class="text-[11px] text-amber-800">
-                        Karena total pengeluaran riil lebih kecil dari dana yang dicairkan, unggah bukti transfer pengembalian sisa dana ke rekening Keuangan (KU).
+                        Transfer sisa dana sebesar <strong id="returnNominalText">Rp {{ number_format(max(0, (float) $lpj->remaining_amount), 0, ',', '.') }}</strong> ke rekening KU di atas, lalu unggah bukti transfernya di bawah ini.
                     </p>
+
                     @if($lpj->return_transfer_proof_path)
                         <div class="text-xs">
                             <a href="{{ asset('storage/' . $lpj->return_transfer_proof_path) }}" target="_blank"
@@ -329,10 +349,58 @@
                     @endif
                 </div>
 
+                {{-- B. Jika Ada Dana Talangan -> Info Otomatis Masuk LPJ & Tujuan Rekening Pengaju --}}
+                <div id="talanganInfoSection" class="{{ (float) $lpj->remaining_amount < 0 ? '' : 'hidden' }} p-4 rounded-xl bg-rose-50 border border-rose-200 space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-rose-900">
+                            <i class="fa-solid fa-hand-holding-dollar mr-1"></i> Tercatat Dana Talangan (Pengeluaran Melebihi Dana Cair)
+                        </span>
+                        @if($lpj->isReimbursementPaid())
+                            <span class="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold">
+                                Sudah Ditransfer KU
+                            </span>
+                        @elseif($lpj->status === 'APPROVED')
+                            <span class="px-2.5 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-bold">
+                                Menunggu Transfer KU
+                            </span>
+                        @else
+                            <span class="px-2.5 py-0.5 rounded-full bg-slate-700 text-white text-[10px] font-bold">
+                                Otomatis Diajukan ke KU via LPJ
+                            </span>
+                        @endif
+                    </div>
+
+                    <p class="text-[11px] text-rose-800">
+                        Selisih kekurangan dana sebesar <strong id="talanganNominalText">Rp {{ number_format($lpj->talanganAmount(), 0, ',', '.') }}</strong> otomatis masuk ke antrean Keuangan (KU) setelah LPJ disahkan dan akan ditransfer ke rekening pengaju yang terdaftar di awal:
+                    </p>
+
+                    <div class="p-3 rounded-lg bg-white border border-rose-200 text-xs">
+                        <span class="text-[11px] text-slate-500 block">Rekening Pengaju (Dari Pengajuan Awal):</span>
+                        <span class="font-bold text-slate-900">{{ $proposal->disbursement_account ?: 'Belum tercantum' }}</span>
+                    </div>
+
+                    @if($lpj->isReimbursementPaid())
+                        <div class="pt-1 text-xs text-emerald-800 space-y-1">
+                            <div>
+                                <i class="fa-solid fa-circle-check mr-1"></i>
+                                <strong>Sudah diganti oleh {{ $lpj->reimburser?->name ?? 'KU' }}</strong>
+                                pada {{ $lpj->reimbursed_at?->format('d/m/Y H:i') }}
+                                @if($lpj->reimbursement_note) ({{ $lpj->reimbursement_note }}) @endif
+                            </div>
+                            @if($lpj->reimbursement_proof_path)
+                                <a href="{{ asset('storage/' . $lpj->reimbursement_proof_path) }}" target="_blank"
+                                   class="inline-flex items-center gap-1 font-semibold text-teal-700 hover:underline">
+                                    <i class="fa-solid fa-file-invoice"></i> Lihat Bukti Transfer Penggantian Talangan (KU)
+                                </a>
+                            @endif
+                        </div>
+                    @endif
+                </div>
+
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan Ringkasan Pelaksanaan / Penggunaan Dana (Opsional)</label>
                     @if($canEdit)
-                        <textarea name="summary_note" rows="2" placeholder="Misal: Seluruh kegiatan berjalan lancar, terdapat sisa pembelian konsumsi dan sudah ditransfer kembali."
+                        <textarea name="summary_note" rows="2" placeholder="Misal: Seluruh kegiatan berjalan lancar..."
                                   class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs focus:outline-none focus:border-teal-600">{{ old('summary_note', $lpj->summary_note) }}</textarea>
                     @else
                         <p class="text-xs text-slate-600 bg-slate-50 p-3 rounded-lg border border-slate-200">{{ $lpj->summary_note ?: 'Tidak ada catatan tambahan.' }}</p>
@@ -346,7 +414,7 @@
                             Simpan Draf
                         </button>
                         <button type="submit" name="action" value="submit"
-                                onclick="return confirm('Kirim LPJ sekarang? Setelah dikirim, data tidak bisa diubah kecuali diminta revisi oleh pemeriksa.')"
+                                onclick="return confirm('Kirim LPJ sekarang?')"
                                 class="px-5 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold transition">
                             Kirim LPJ untuk Verifikasi
                         </button>
@@ -355,7 +423,7 @@
             </div>
         </form>
 
-        {{-- Panel Verifikasi Khusus Checker / KU --}}
+        {{-- Panel Verifikasi LPJ (Checker / KU) --}}
         @if($canReview)
             <div class="bg-white rounded-xl border-2 border-teal-200 p-5 space-y-3">
                 <h3 class="text-sm font-bold text-slate-900">Verifikasi LPJ (Checker / Keuangan)</h3>
@@ -382,6 +450,49 @@
             </div>
         @endif
 
+        {{-- Panel Transfer Dana Talangan Khusus KU (Muncul otomatis jika LPJ disahkan dan ada talangan) --}}
+        @if(auth()->user()->isKu() && $lpj->status === 'APPROVED' && $lpj->hasPendingReimbursement())
+            <div class="bg-white rounded-xl border-2 border-amber-400 p-5 space-y-4 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-900">
+                            <i class="fa-solid fa-money-bill-transfer text-amber-600 mr-1.5"></i> Pelunasan Dana Talangan LPJ (Khusus Keuangan / KU)
+                        </h3>
+                        <p class="text-xs text-slate-500 mt-0.5">LPJ ini memiliki selisih pengeluaran lebih yang harus diganti ke rekening pengaju.</p>
+                    </div>
+                    <span class="px-3 py-1 rounded-lg bg-amber-100 text-amber-900 font-bold text-xs">
+                        Nominal Transfer: Rp {{ number_format($lpj->talanganAmount(), 0, ',', '.') }}
+                    </span>
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs space-y-1">
+                    <div class="text-[11px] font-semibold text-amber-800 uppercase">Transfer ke Rekening Pengaju (Dari Pengajuan Awal):</div>
+                    <div class="text-sm font-bold text-slate-900">{{ $proposal->disbursement_account }}</div>
+                    <div class="text-[11px] text-slate-600">Atas nama / Unit: <strong>{{ $proposal->user?->name }}</strong></div>
+                </div>
+
+                <form action="{{ route('lpj.reimburse', $proposal) }}" method="POST" enctype="multipart/form-data" class="space-y-3 text-xs">
+                    @csrf
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Nomor Referensi / Catatan Transfer KU <span class="text-rose-600">*</span></label>
+                        <input type="text" name="reimbursement_note" required placeholder="Misal: Transfer BSI Ref #882910 penggantian talangan LPJ"
+                               class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:border-teal-600">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Upload Bukti Transfer ke Pengaju (JPG/PNG/PDF) <span class="text-rose-600">*</span></label>
+                        <input type="file" name="reimbursement_proof" required accept=".jpg,.jpeg,.png,.webp,.pdf"
+                               class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-amber-600 file:text-white hover:file:bg-amber-700">
+                    </div>
+                    <div class="flex justify-end pt-2">
+                        <button type="submit"
+                                onclick="return confirm('Konfirmasi bahwa dana talangan sebesar Rp {{ number_format($lpj->talanganAmount(), 0, ',', '.') }} sudah ditransfer ke {{ addslashes($proposal->disbursement_account) }}?')"
+                                class="px-5 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold transition">
+                            Konfirmasi Transfer Talangan Selesai
+                        </button>
+                    </div>
+                </form>
+            </div>
+        @endif
     </main>
 
     <script>
@@ -523,6 +634,15 @@
             const proofBox = document.getElementById('returnProofSection');
             if (proofBox) {
                 proofBox.classList.toggle('hidden', remaining <= 0);
+                const retText = document.getElementById('returnNominalText');
+                if (retText && remaining > 0) retText.textContent = formatRupiah(remaining);
+            }
+
+            const talanganBox = document.getElementById('talanganInfoSection');
+            if (talanganBox) {
+                talanganBox.classList.toggle('hidden', remaining >= 0);
+                const talText = document.getElementById('talanganNominalText');
+                if (talText && remaining < 0) talText.textContent = formatRupiah(Math.abs(remaining));
             }
         }
 

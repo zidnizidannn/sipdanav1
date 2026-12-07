@@ -32,7 +32,7 @@ class NotificationController extends Controller
         } else {
             // Pengaju: notifikasi saat perlu revisi atau sudah cair
             $items = Proposal::where('user_id', $user->id)
-                ->whereIn('status', [Proposal::STATUS_REVISION, Proposal::STATUS_DISBURSED])->latest('updated_at')->take(10)->get();
+                ->whereIn('status', [Proposal::STATUS_REVISION, Proposal::STATUS_COMPLETED])->latest('updated_at')->take(10)->get();
         }
 
         $data = $items->map(function (Proposal $p) {
