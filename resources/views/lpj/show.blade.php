@@ -124,7 +124,7 @@
                     <div>
                         <h2 class="text-sm font-bold text-slate-800">Rincian Realisasi Pengeluaran &amp; Lampiran Nota</h2>
                         <p class="text-[11px] text-slate-500">
-                            Lampirkan foto/PDF nota di setiap item. Jika beberapa item berada dalam 1 struk yang sama, centang <strong>Gabungkan nota</strong> untuk mematikan lampiran per-item.
+                            Klik <strong>Lampirkan Nota</strong> untuk memilih dari dokumen atau memotret langsung dengan kamera. Centang <strong>Gabungkan nota</strong> jika beberapa item ada dalam 1 struk.
                         </p>
                     </div>
                     @if($canEdit)
@@ -205,21 +205,64 @@
                                     </td>
                                     <td class="px-3 py-3 space-y-2">
                                         @if($canEdit)
-                                            {{-- Input Lampiran Per-Item --}}
-                                            <div class="individual-upload-wrap {{ $isMergedRow ? 'opacity-40 pointer-events-none' : '' }}">
+                                            {{-- Input Lampiran Per-Item (Dokumen / Kamera) --}}
+                                            <div class="individual-upload-wrap {{ $isMergedRow ? 'opacity-40 pointer-events-none' : '' }} space-y-1.5">
                                                 @if($item->receipt && !$isMergedRow)
-                                                    <div class="mb-1 flex items-center justify-between text-[11px]">
-                                                        <a href="{{ asset('storage/' . $item->receipt->file_path) }}" target="_blank"
-                                                           class="text-teal-700 font-semibold hover:underline truncate">
-                                                            <i class="fa-solid fa-paperclip mr-1"></i>Lihat nota tersimpan
-                                                        </a>
+                                                    <div class="flex items-center justify-between text-[11px]">
+                                                        <button type="button"
+                                                                onclick="openFilePreviewModal('{{ asset('storage/' . $item->receipt->file_path) }}', 'Nota - {{ addslashes($item->name) }}')"
+                                                                class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-teal-50 border border-teal-200 text-teal-700 font-semibold hover:bg-teal-100 transition">
+                                                            <i class="fa-solid fa-eye"></i>
+                                                            <span>Lihat nota tersimpan</span>
+                                                        </button>
                                                     </div>
                                                 @endif
-                                                <input type="file"
-                                                       name="items[{{ $item->id }}][receipt_file]"
-                                                       accept=".jpg,.jpeg,.png,.webp,.pdf"
-                                                       @disabled($isMergedRow)
-                                                       class="individual-file-input block w-full text-[11px] text-slate-600 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:text-[11px] file:font-semibold file:bg-slate-800 file:text-white hover:file:bg-slate-700 disabled:cursor-not-allowed">
+
+                                                <div class="attachment-picker relative" data-default-label="Lampirkan Nota">
+                                                    <input type="file"
+                                                           name="items[{{ $item->id }}][receipt_file]"
+                                                           accept="image/*,.jpg,.jpeg,.png,.webp,.pdf"
+                                                           @disabled($isMergedRow)
+                                                           class="individual-file-input real-file-input sr-only">
+
+                                                    <button type="button"
+                                                            onclick="toggleAttachMenu(this)"
+                                                            class="attach-trigger-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-semibold transition shadow-2xs">
+                                                        <i class="fa-solid fa-paperclip text-teal-600"></i>
+                                                        <span class="attach-btn-label">Lampirkan Nota</span>
+                                                        <i class="fa-solid fa-chevron-down text-[9px] text-slate-400 ml-0.5"></i>
+                                                    </button>
+
+                                                    <div class="attach-menu hidden fixed w-48 rounded-xl bg-white border border-slate-200 shadow-xl py-1.5 z-50">
+                                                        <button type="button"
+                                                                onclick="triggerDocumentPicker(this)"
+                                                                class="w-full px-3.5 py-2 text-left text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 transition">
+                                                            <i class="fa-solid fa-folder-open text-amber-500 w-4 text-center"></i>
+                                                            <span>Pilih dari Dokumen</span>
+                                                        </button>
+                                                        <button type="button"
+                                                                onclick="triggerCameraPicker(this)"
+                                                                class="w-full px-3.5 py-2 text-left text-xs text-slate-700 hover:bg-teal-50 hover:text-teal-800 flex items-center gap-2.5 transition">
+                                                            <i class="fa-solid fa-camera text-teal-600 w-4 text-center"></i>
+                                                            <span>Ambil Foto (Kamera)</span>
+                                                        </button>
+                                                    </div>
+
+                                                    <div class="attach-status hidden mt-1.5 flex items-center justify-between gap-1.5 px-2.5 py-1 rounded-md bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-800 font-medium">
+                                                        <span class="inline-flex items-center gap-1 min-w-0">
+                                                            <i class="fa-solid fa-check-circle text-emerald-600 shrink-0"></i>
+                                                            <span class="attach-file-info truncate"></span>
+                                                        </span>
+                                                        <button type="button" onclick="previewPickedAttachment(this)" title="Lihat hasil foto/dokumen"
+                                                                class="px-1.5 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-semibold transition">
+                                                            <i class="fa-solid fa-eye mr-0.5"></i>Lihat
+                                                        </button>
+                                                        <button type="button" onclick="clearAttachment(this)" title="Hapus lampiran"
+                                                                class="text-slate-400 hover:text-rose-600 shrink-0 px-1">
+                                                            <i class="fa-solid fa-xmark"></i>
+                                                        </button>
+                                                    </div>
+                                                </div>
                                             </div>
 
                                             {{-- Checklist Gabungkan Nota --}}
@@ -251,11 +294,12 @@
                                             </div>
                                         @else
                                             @if($item->receipt)
-                                                <a href="{{ asset('storage/' . $item->receipt->file_path) }}" target="_blank"
-                                                   class="inline-flex items-center gap-1 text-teal-700 font-semibold hover:underline">
-                                                    <i class="fa-solid fa-paperclip"></i>
+                                                <button type="button"
+                                                        onclick="openFilePreviewModal('{{ asset('storage/' . $item->receipt->file_path) }}', '{{ addslashes($item->receipt->title) }}')"
+                                                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-teal-50 border border-teal-200 text-teal-700 font-semibold hover:bg-teal-100 transition text-left">
+                                                    <i class="fa-solid fa-eye"></i>
                                                     <span>{{ $item->receipt->title }}</span>
-                                                </a>
+                                                </button>
                                             @else
                                                 <span class="text-slate-400 italic">Tanpa nota</span>
                                             @endif
@@ -289,18 +333,60 @@
                         <span class="px-2 py-0.5 rounded bg-teal-600 text-white text-[10px] font-semibold">1 Foto / PDF untuk Semua Item Terpilih</span>
                     </div>
                     <p class="text-[11px] text-teal-800">
-                        Unggah 1 foto atau file PDF struk yang memuat seluruh item yang Anda centang <strong>Gabungkan nota</strong> di atas.
+                        Lampirkan 1 foto (bisa langsung dari kamera) atau file PDF struk yang memuat seluruh item yang Anda centang <strong>Gabungkan nota</strong> di atas.
                     </p>
                     @if($sharedReceipt)
                         <div class="text-xs">
-                            <a href="{{ asset('storage/' . $sharedReceipt->file_path) }}" target="_blank"
-                               class="inline-flex items-center gap-1 font-semibold text-teal-800 hover:underline">
-                                <i class="fa-solid fa-file-circle-check"></i> Lihat Nota Gabungan Tersimpan ({{ $sharedReceipt->original_name ?? $sharedReceipt->title }})
-                            </a>
+                            <button type="button"
+                                    onclick="openFilePreviewModal('{{ asset('storage/' . $sharedReceipt->file_path) }}', '{{ addslashes($sharedReceipt->original_name ?? $sharedReceipt->title) }}')"
+                                    class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white border border-teal-300 font-semibold text-teal-800 hover:bg-teal-50 transition">
+                                <i class="fa-solid fa-eye"></i> Lihat Nota Gabungan Tersimpan ({{ $sharedReceipt->original_name ?? $sharedReceipt->title }})
+                            </button>
                         </div>
                     @endif
-                    <input type="file" name="merged_receipt_file" accept=".jpg,.jpeg,.png,.webp,.pdf"
-                           class="block w-full text-xs text-slate-700 file:mr-3 file:py-1.5 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-teal-700 file:text-white hover:file:bg-teal-800">
+
+                    <div class="attachment-picker relative inline-block" data-default-label="Lampirkan Nota Gabungan">
+                        <input type="file"
+                               name="merged_receipt_file"
+                               accept="image/*,.jpg,.jpeg,.png,.webp,.pdf"
+                               class="real-file-input sr-only">
+
+                        <button type="button"
+                                onclick="toggleAttachMenu(this)"
+                                class="attach-trigger-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold transition">
+                            <i class="fa-solid fa-paperclip"></i>
+                            <span class="attach-btn-label">Lampirkan Nota Gabungan</span>
+                            <i class="fa-solid fa-chevron-down text-[10px] opacity-80 ml-0.5"></i>
+                        </button>
+
+                        <div class="attach-menu hidden fixed w-48 rounded-xl bg-white border border-slate-200 shadow-xl py-1.5 z-50">
+                            <button type="button"
+                                    onclick="triggerDocumentPicker(this)"
+                                    class="w-full px-3.5 py-2 text-left text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 transition">
+                                <i class="fa-solid fa-folder-open text-amber-500 w-4 text-center"></i>
+                                <span>Pilih dari Dokumen</span>
+                            </button>
+                            <button type="button"
+                                    onclick="triggerCameraPicker(this)"
+                                    class="w-full px-3.5 py-2 text-left text-xs text-slate-700 hover:bg-teal-50 hover:text-teal-800 flex items-center gap-2.5 transition">
+                                <i class="fa-solid fa-camera text-teal-600 w-4 text-center"></i>
+                                <span>Ambil Foto (Kamera)</span>
+                            </button>
+                        </div>
+
+                        <div class="attach-status hidden mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-white border border-teal-300 text-xs text-teal-900 font-medium">
+                            <i class="fa-solid fa-check-circle text-emerald-600"></i>
+                            <span class="attach-file-info truncate max-w-[260px]"></span>
+                            <button type="button" onclick="previewPickedAttachment(this)" title="Lihat hasil foto/dokumen"
+                                    class="px-1.5 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-semibold transition">
+                                <i class="fa-solid fa-eye mr-0.5"></i>Lihat
+                            </button>
+                            <button type="button" onclick="clearAttachment(this)" title="Hapus lampiran"
+                                    class="text-slate-400 hover:text-rose-600 ml-1">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
+                    </div>
                 </div>
             @endif
 
@@ -332,20 +418,62 @@
                     </div>
 
                     <p class="text-[11px] text-amber-800">
-                        Transfer sisa dana sebesar <strong id="returnNominalText">Rp {{ number_format(max(0, (float) $lpj->remaining_amount), 0, ',', '.') }}</strong> ke rekening KU di atas, lalu unggah bukti transfernya di bawah ini.
+                        Transfer sisa dana sebesar <strong id="returnNominalText">Rp {{ number_format(max(0, (float) $lpj->remaining_amount), 0, ',', '.') }}</strong> ke rekening KU di atas, lalu lampirkan bukti transfernya di bawah ini.
                     </p>
 
                     @if($lpj->return_transfer_proof_path)
                         <div class="text-xs">
-                            <a href="{{ asset('storage/' . $lpj->return_transfer_proof_path) }}" target="_blank"
-                               class="inline-flex items-center gap-1 font-semibold text-teal-700 hover:underline">
-                                <i class="fa-solid fa-file-circle-check"></i> Lihat Bukti Transfer Sisa Dana Tersimpan
-                            </a>
+                            <button type="button"
+                                    onclick="openFilePreviewModal('{{ asset('storage/' . $lpj->return_transfer_proof_path) }}', 'Bukti Transfer Sisa Dana')"
+                                    class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white border border-amber-300 font-semibold text-teal-700 hover:bg-amber-100/50 transition">
+                                <i class="fa-solid fa-eye"></i> Lihat Bukti Transfer Sisa Dana Tersimpan
+                            </button>
                         </div>
                     @endif
+                    
                     @if($canEdit)
-                        <input type="file" name="return_transfer_proof" accept=".jpg,.jpeg,.png,.webp,.pdf"
-                               class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-amber-600 file:text-white hover:file:bg-amber-700">
+                        <div class="attachment-picker relative inline-block" data-default-label="Lampirkan Bukti Transfer">
+                            <input type="file"
+                                   name="return_transfer_proof"
+                                   accept="image/*,.jpg,.jpeg,.png,.webp,.pdf"
+                                   class="real-file-input sr-only">
+
+                            <button type="button"
+                                    onclick="toggleAttachMenu(this)"
+                                    class="attach-trigger-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold transition">
+                                <i class="fa-solid fa-paperclip"></i>
+                                <span class="attach-btn-label">Lampirkan Bukti Transfer</span>
+                                <i class="fa-solid fa-chevron-down text-[10px] opacity-80 ml-0.5"></i>
+                            </button>
+
+                            <div class="attach-menu hidden fixed w-48 rounded-xl bg-white border border-slate-200 shadow-xl py-1.5 z-50">
+                                <button type="button"
+                                        onclick="triggerDocumentPicker(this)"
+                                        class="w-full px-3.5 py-2 text-left text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 transition">
+                                    <i class="fa-solid fa-folder-open text-amber-500 w-4 text-center"></i>
+                                    <span>Pilih dari Dokumen</span>
+                                </button>
+                                <button type="button"
+                                        onclick="triggerCameraPicker(this)"
+                                        class="w-full px-3.5 py-2 text-left text-xs text-slate-700 hover:bg-teal-50 hover:text-teal-800 flex items-center gap-2.5 transition">
+                                    <i class="fa-solid fa-camera text-teal-600 w-4 text-center"></i>
+                                    <span>Ambil Foto (Kamera)</span>
+                                </button>
+                            </div>
+
+                            <div class="attach-status hidden mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-white border border-amber-300 text-xs text-amber-900 font-medium">
+                                <i class="fa-solid fa-check-circle text-emerald-600"></i>
+                                <span class="attach-file-info truncate max-w-[260px]"></span>
+                                <button type="button" onclick="previewPickedAttachment(this)" title="Lihat hasil foto/dokumen"
+                                        class="px-1.5 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-semibold transition">
+                                    <i class="fa-solid fa-eye mr-0.5"></i>Lihat
+                                </button>
+                                <button type="button" onclick="clearAttachment(this)" title="Hapus lampiran"
+                                        class="text-slate-400 hover:text-rose-600 ml-1">
+                                    <i class="fa-solid fa-xmark"></i>
+                                </button>
+                            </div>
+                        </div>
                     @endif
                 </div>
 
@@ -388,10 +516,11 @@
                                 @if($lpj->reimbursement_note) ({{ $lpj->reimbursement_note }}) @endif
                             </div>
                             @if($lpj->reimbursement_proof_path)
-                                <a href="{{ asset('storage/' . $lpj->reimbursement_proof_path) }}" target="_blank"
-                                   class="inline-flex items-center gap-1 font-semibold text-teal-700 hover:underline">
-                                    <i class="fa-solid fa-file-invoice"></i> Lihat Bukti Transfer Penggantian Talangan (KU)
-                                </a>
+                                <button type="button"
+                                        onclick="openFilePreviewModal('{{ asset('storage/' . $lpj->reimbursement_proof_path) }}', 'Bukti Transfer Penggantian Talangan (KU)')"
+                                        class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white border border-emerald-300 font-semibold text-teal-700 hover:bg-emerald-50 transition">
+                                    <i class="fa-solid fa-eye"></i> Lihat Bukti Transfer Penggantian Talangan (KU)
+                                </button>
                             @endif
                         </div>
                     @endif
@@ -479,9 +608,50 @@
                                class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:border-teal-600">
                     </div>
                     <div>
-                        <label class="block font-semibold text-slate-700 mb-1">Upload Bukti Transfer ke Pengaju (JPG/PNG/PDF) <span class="text-rose-600">*</span></label>
-                        <input type="file" name="reimbursement_proof" required accept=".jpg,.jpeg,.png,.webp,.pdf"
-                               class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-amber-600 file:text-white hover:file:bg-amber-700">
+                        <label class="block font-semibold text-slate-700 mb-1">Lampirkan Bukti Transfer ke Pengaju (Foto / PDF) <span class="text-rose-600">*</span></label>
+                        <div class="attachment-picker relative inline-block" data-default-label="Lampirkan Bukti Transfer">
+                            <input type="file"
+                                   name="reimbursement_proof"
+                                   required
+                                   accept="image/*,.jpg,.jpeg,.png,.webp,.pdf"
+                                   class="real-file-input sr-only">
+
+                            <button type="button"
+                                    onclick="toggleAttachMenu(this)"
+                                    class="attach-trigger-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold transition">
+                                <i class="fa-solid fa-paperclip"></i>
+                                <span class="attach-btn-label">Lampirkan Bukti Transfer</span>
+                                <i class="fa-solid fa-chevron-down text-[10px] opacity-80 ml-0.5"></i>
+                            </button>
+
+                            <div class="attach-menu hidden fixed w-48 rounded-xl bg-white border border-slate-200 shadow-xl py-1.5 z-50">
+                                <button type="button"
+                                        onclick="triggerDocumentPicker(this)"
+                                        class="w-full px-3.5 py-2 text-left text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 transition">
+                                    <i class="fa-solid fa-folder-open text-amber-500 w-4 text-center"></i>
+                                    <span>Pilih dari Dokumen</span>
+                                </button>
+                                <button type="button"
+                                        onclick="triggerCameraPicker(this)"
+                                        class="w-full px-3.5 py-2 text-left text-xs text-slate-700 hover:bg-teal-50 hover:text-teal-800 flex items-center gap-2.5 transition">
+                                    <i class="fa-solid fa-camera text-teal-600 w-4 text-center"></i>
+                                    <span>Ambil Foto (Kamera)</span>
+                                </button>
+                            </div>
+
+                            <div class="attach-status hidden mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 font-medium">
+                                <i class="fa-solid fa-check-circle text-emerald-600"></i>
+                                <span class="attach-file-info truncate max-w-[260px]"></span>
+                                <button type="button" onclick="previewPickedAttachment(this)" title="Lihat hasil foto/dokumen"
+                                        class="px-1.5 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-semibold transition">
+                                    <i class="fa-solid fa-eye mr-0.5"></i>Lihat
+                                </button>
+                                <button type="button" onclick="clearAttachment(this)" title="Hapus lampiran"
+                                        class="text-slate-400 hover:text-rose-600 ml-1">
+                                    <i class="fa-solid fa-xmark"></i>
+                                </button>
+                            </div>
+                        </div>
                     </div>
                     <div class="flex justify-end pt-2">
                         <button type="submit"
@@ -495,6 +665,80 @@
         @endif
     </main>
 
+    {{-- Modal Kamera Langsung --}}
+    <div id="receiptCameraModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/80 p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-lg overflow-hidden shadow-2xl">
+            <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2 text-xs font-bold">
+                    <i class="fa-solid fa-camera text-teal-400"></i>
+                    <span>Ambil Foto Nota / Bukti</span>
+                </div>
+                <button type="button" onclick="closeReceiptCamera()" class="text-slate-300 hover:text-white text-sm px-2">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="p-4 space-y-3">
+                <div class="relative bg-black rounded-xl overflow-hidden aspect-[4/3] flex items-center justify-center">
+                    <video id="receiptCameraVideo" autoplay playsinline muted class="w-full h-full object-cover"></video>
+                    <div id="receiptCameraError" class="hidden p-4 text-center text-xs text-rose-200 leading-relaxed">
+                        Kamera live tidak dapat diakses di browser ini.<br>Silakan gunakan tombol <b>Kamera HP</b> di bawah.
+                    </div>
+                </div>
+
+                <canvas id="receiptCameraCanvas" class="hidden"></canvas>
+                <input type="file" id="nativeCameraFallbackInput" accept="image/*" capture="environment" class="hidden">
+
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="switchReceiptCamera()"
+                                class="px-3 py-2 rounded-lg border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition">
+                            <i class="fa-solid fa-camera-rotate mr-1"></i> Putar Kamera
+                        </button>
+                        <button type="button" onclick="document.getElementById('nativeCameraFallbackInput').click()"
+                                class="px-3 py-2 rounded-lg border border-teal-300 bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-semibold transition">
+                            <i class="fa-solid fa-mobile-screen mr-1"></i> Kamera HP
+                        </button>
+                    </div>
+
+                    <button type="button" id="btnCaptureReceipt" onclick="captureReceiptPhoto()"
+                            class="px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition disabled:opacity-40 disabled:cursor-not-allowed">
+                        <i class="fa-solid fa-circle-dot mr-1"></i> Jepret &amp; Lampirkan
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- Modal Preview Lampiran (Gambar & PDF) --}}
+    <div id="filePreviewModal" onclick="if (event.target === this) closeFilePreviewModal()"
+        class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/80 p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-3xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
+            <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between gap-3 shrink-0">
+                <div class="flex items-center gap-2 text-xs font-bold min-w-0">
+                    <i class="fa-solid fa-file-image text-teal-400 shrink-0"></i>
+                    <span id="previewModalTitle" class="truncate">Preview Lampiran</span>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <a id="previewModalExternalLink" href="#" target="_blank"
+                    class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[11px] font-semibold transition">
+                        <i class="fa-solid fa-up-right-from-square mr-1"></i> Tab Baru
+                    </a>
+                    <button type="button" onclick="closeFilePreviewModal()" class="text-slate-300 hover:text-white text-sm px-2">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="p-4 bg-slate-100 flex-1 overflow-auto flex items-center justify-center min-h-[300px]">
+                <img id="previewModalImage" src="" alt="Preview Nota"
+                    class="hidden max-h-[75vh] w-auto rounded-lg shadow border border-slate-200 object-contain bg-white">
+                <iframe id="previewModalPdf" src="about:blank"
+                        class="hidden w-full h-[75vh] rounded-lg border border-slate-200 bg-white"></iframe>
+            </div>
+        </div>
+    </div>
+
     <script>
         const existingItemOptionsHtml = `
             <option value="merged_box">1 Nota Gabungan (upload di bawah)</option>
@@ -504,18 +748,339 @@
         `;
 
         let newRowCounter = 0;
+        let activeAttachmentPicker = null;
+        let activeCameraStream = null;
+        let currentFacingMode = 'environment';
 
+        function openFilePreviewModal(url, title = 'Preview Lampiran', mimeType = '') {
+            if (!url) return;
+
+            const modal = document.getElementById('filePreviewModal');
+            const titleEl = document.getElementById('previewModalTitle');
+            const extLink = document.getElementById('previewModalExternalLink');
+            const imgEl = document.getElementById('previewModalImage');
+            const pdfEl = document.getElementById('previewModalPdf');
+
+            titleEl.textContent = title;
+            extLink.href = url;
+
+            const isPdf = mimeType === 'application/pdf' || url.toLowerCase().split('?')[0].endsWith('.pdf');
+
+            if (isPdf) {
+                imgEl.classList.add('hidden');
+                imgEl.src = '';
+                pdfEl.src = url;
+                pdfEl.classList.remove('hidden');
+            } else {
+                pdfEl.classList.add('hidden');
+                pdfEl.src = 'about:blank';
+                imgEl.src = url;
+                imgEl.classList.remove('hidden');
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeFilePreviewModal() {
+            const modal = document.getElementById('filePreviewModal');
+            const imgEl = document.getElementById('previewModalImage');
+            const pdfEl = document.getElementById('previewModalPdf');
+
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            imgEl.src = '';
+            pdfEl.src = 'about:blank';
+        }
+
+        function previewPickedAttachment(btnEl) {
+            const picker = btnEl.closest('.attachment-picker');
+            if (!picker || !picker.dataset.previewUrl) return;
+
+            openFilePreviewModal(
+                picker.dataset.previewUrl,
+                picker.dataset.previewName || 'Preview Lampiran',
+                picker.dataset.previewType || ''
+            );
+        }
+
+        // =====================================================================
+        // 1. Dropdown Lampirkan Nota (Pilih Dokumen / Kamera) + Kompresi
+        // =====================================================================
+        function closeAllAttachMenus() {
+            document.querySelectorAll('.attach-menu').forEach(m => m.classList.add('hidden'));
+        }
+
+        function toggleAttachMenu(btnEl) {
+            const picker = btnEl.closest('.attachment-picker');
+            const menu = picker.querySelector('.attach-menu');
+            const willOpen = menu.classList.contains('hidden');
+
+            closeAllAttachMenus();
+
+            if (willOpen) {
+                const rect = btnEl.getBoundingClientRect();
+                menu.classList.remove('hidden');
+
+                const menuWidth = 192; // w-48
+                const menuHeight = menu.offsetHeight || 84;
+                let left = rect.left;
+                let top = rect.bottom + 6;
+
+                if (left + menuWidth > window.innerWidth - 12) {
+                    left = Math.max(12, window.innerWidth - menuWidth - 12);
+                }
+                if (top + menuHeight > window.innerHeight - 12) {
+                    top = Math.max(12, rect.top - menuHeight - 6);
+                }
+
+                menu.style.left = `${left}px`;
+                menu.style.top = `${top}px`;
+            }
+        }
+
+        document.addEventListener('click', function (e) {
+            if (!e.target.closest('.attachment-picker')) {
+                closeAllAttachMenus();
+            }
+        });
+
+        window.addEventListener('scroll', closeAllAttachMenus, true);
+        window.addEventListener('resize', closeAllAttachMenus);
+
+        function triggerDocumentPicker(menuBtnEl) {
+            const picker = menuBtnEl.closest('.attachment-picker');
+            closeAllAttachMenus();
+            const fileInput = picker.querySelector('.real-file-input');
+            if (fileInput) fileInput.click();
+        }
+
+        async function triggerCameraPicker(menuBtnEl) {
+            activeAttachmentPicker = menuBtnEl.closest('.attachment-picker');
+            closeAllAttachMenus();
+
+            const modal = document.getElementById('receiptCameraModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            await startCameraStream();
+        }
+
+        function resetAttachmentPicker(picker) {
+            if (!picker) return;
+            const fileInput = picker.querySelector('.real-file-input');
+            const statusWrap = picker.querySelector('.attach-status');
+            const btnLabel = picker.querySelector('.attach-btn-label');
+            const defaultLabel = picker.dataset.defaultLabel || 'Lampirkan Nota';
+
+            if (fileInput) {
+                fileInput.value = '';
+                delete fileInput.dataset.isCompressed;
+            }
+            if (statusWrap) statusWrap.classList.add('hidden');
+            if (btnLabel) btnLabel.textContent = defaultLabel;
+
+            if (picker.dataset.previewUrl) {
+                URL.revokeObjectURL(picker.dataset.previewUrl);
+                delete picker.dataset.previewUrl;
+                delete picker.dataset.previewName;
+                delete picker.dataset.previewType;
+            }
+        }
+
+        function clearAttachment(clearBtnEl) {
+            const picker = clearBtnEl.closest('.attachment-picker');
+            resetAttachmentPicker(picker);
+        }
+
+        function updateAttachmentUI(picker, file, isCompressedImage) {
+            if (picker.dataset.previewUrl) {
+                URL.revokeObjectURL(picker.dataset.previewUrl);
+            }
+            picker.dataset.previewUrl = URL.createObjectURL(file);
+            picker.dataset.previewName = file.name;
+            picker.dataset.previewType = file.type || '';
+
+            const statusWrap = picker.querySelector('.attach-status');
+            const infoEl = picker.querySelector('.attach-file-info');
+            const btnLabel = picker.querySelector('.attach-btn-label');
+
+            const sizeKb = Math.max(1, Math.round(file.size / 1024));
+            const tag = isCompressedImage ? `${sizeKb} KB` : `PDF • ${sizeKb} KB`;
+
+            if (infoEl) infoEl.textContent = `${file.name} (${tag})`;
+            if (statusWrap) statusWrap.classList.remove('hidden');
+            if (btnLabel) btnLabel.textContent = 'Ganti File';
+        }
+
+        async function startCameraStream() {
+            stopCameraStream();
+
+            const video = document.getElementById('receiptCameraVideo');
+            const errorBox = document.getElementById('receiptCameraError');
+            const btnCapture = document.getElementById('btnCaptureReceipt');
+
+            video.classList.remove('hidden');
+            errorBox.classList.add('hidden');
+            btnCapture.disabled = false;
+
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                video.classList.add('hidden');
+                errorBox.classList.remove('hidden');
+                btnCapture.disabled = true;
+                return;
+            }
+
+            try {
+                activeCameraStream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        facingMode: { ideal: currentFacingMode },
+                        width: { ideal: 1920 },
+                        height: { ideal: 1080 }
+                    },
+                    audio: false
+                });
+                video.srcObject = activeCameraStream;
+            } catch (err) {
+                video.classList.add('hidden');
+                errorBox.classList.remove('hidden');
+                btnCapture.disabled = true;
+            }
+        }
+
+        function stopCameraStream() {
+            if (activeCameraStream) {
+                activeCameraStream.getTracks().forEach(track => track.stop());
+                activeCameraStream = null;
+            }
+        }
+
+        function closeReceiptCamera() {
+            stopCameraStream();
+            const modal = document.getElementById('receiptCameraModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function switchReceiptCamera() {
+            currentFacingMode = currentFacingMode === 'environment' ? 'user' : 'environment';
+            await startCameraStream();
+        }
+
+        function compressCanvasOrImage(sourceEl, origWidth, origHeight, maxWidth = 1400, quality = 0.78) {
+            return new Promise((resolve) => {
+                let targetWidth = origWidth;
+                let targetHeight = origHeight;
+
+                if (origWidth > maxWidth) {
+                    targetWidth = maxWidth;
+                    targetHeight = Math.round((origHeight / origWidth) * maxWidth);
+                }
+
+                const canvas = document.getElementById('receiptCameraCanvas');
+                canvas.width = targetWidth;
+                canvas.height = targetHeight;
+
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(0, 0, targetWidth, targetHeight);
+                ctx.drawImage(sourceEl, 0, 0, targetWidth, targetHeight);
+
+                canvas.toBlob((blob) => {
+                    if (!blob) {
+                        resolve(null);
+                        return;
+                    }
+                    const fileName = `nota_${Date.now()}.jpg`;
+                    resolve(new File([blob], fileName, {
+                        type: 'image/jpeg',
+                        lastModified: Date.now()
+                    }));
+                }, 'image/jpeg', quality);
+            });
+        }
+
+        function compressImageFileObject(file) {
+            return new Promise((resolve) => {
+                const img = new Image();
+                const url = URL.createObjectURL(file);
+                img.onload = async () => {
+                    const compressed = await compressCanvasOrImage(img, img.width, img.height);
+                    URL.revokeObjectURL(url);
+                    resolve(compressed || file);
+                };
+                img.onerror = () => {
+                    URL.revokeObjectURL(url);
+                    resolve(file);
+                };
+                img.src = url;
+            });
+        }
+
+        function assignFileToPicker(picker, file, isCompressedImage) {
+            const fileInput = picker.querySelector('.real-file-input');
+            const dt = new DataTransfer();
+            dt.items.add(file);
+
+            fileInput.dataset.isCompressed = '1';
+            fileInput.files = dt.files;
+            updateAttachmentUI(picker, file, isCompressedImage);
+        }
+
+        async function captureReceiptPhoto() {
+            const video = document.getElementById('receiptCameraVideo');
+            if (!video.videoWidth || !activeAttachmentPicker) return;
+
+            const compressed = await compressCanvasOrImage(video, video.videoWidth, video.videoHeight);
+            if (compressed) {
+                assignFileToPicker(activeAttachmentPicker, compressed, true);
+            }
+            closeReceiptCamera();
+        }
+
+        document.getElementById('nativeCameraFallbackInput').addEventListener('change', async function (e) {
+            const file = e.target.files?.[0];
+            if (!file || !activeAttachmentPicker) return;
+
+            const compressed = await compressImageFileObject(file);
+            assignFileToPicker(activeAttachmentPicker, compressed, true);
+            e.target.value = '';
+            closeReceiptCamera();
+        });
+
+        document.addEventListener('change', async function (e) {
+            const input = e.target;
+            if (!input.classList.contains('real-file-input')) return;
+            if (input.dataset.isCompressed === '1') {
+                delete input.dataset.isCompressed;
+                return;
+            }
+
+            const picker = input.closest('.attachment-picker');
+            const file = input.files?.[0];
+            if (!file || !picker) return;
+
+            if (file.type.startsWith('image/')) {
+                const compressed = await compressImageFileObject(file);
+                assignFileToPicker(picker, compressed, true);
+            } else {
+                updateAttachmentUI(picker, file, false);
+            }
+        });
+
+        // =====================================================================
+        // 2. Logika Gabungkan Nota, Baris Tambahan & Kalkulasi LPJ
+        // =====================================================================
         function handleMergeToggle(checkbox) {
             const row = checkbox.closest('.lpj-item-row');
             const uploadWrap = row.querySelector('.individual-upload-wrap');
             const fileInput = row.querySelector('.individual-file-input');
+            const picker = row.querySelector('.attachment-picker');
             const targetWrap = row.querySelector('.merge-target-wrap');
 
             if (checkbox.checked) {
-                if (fileInput) {
-                    fileInput.value = '';
-                    fileInput.disabled = true;
-                }
+                resetAttachmentPicker(picker);
+                if (fileInput) fileInput.disabled = true;
                 if (uploadWrap) uploadWrap.classList.add('opacity-40', 'pointer-events-none');
                 if (targetWrap) targetWrap.classList.remove('hidden');
             } else {
@@ -577,8 +1142,50 @@
                 <td class="px-3 py-3 text-right font-bold text-slate-800 whitespace-nowrap item-subtotal">Rp 0</td>
                 <td class="px-3 py-3 space-y-2">
                     <div class="individual-upload-wrap">
-                        <input type="file" name="new_items[${idx}][receipt_file]" accept=".jpg,.jpeg,.png,.webp,.pdf"
-                               class="individual-file-input block w-full text-[11px] text-slate-600 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:text-[11px] file:font-semibold file:bg-slate-800 file:text-white hover:file:bg-slate-700 disabled:cursor-not-allowed">
+                        <div class="attachment-picker relative" data-default-label="Lampirkan Nota">
+                            <input type="file"
+                                   name="new_items[${idx}][receipt_file]"
+                                   accept="image/*,.jpg,.jpeg,.png,.webp,.pdf"
+                                   class="individual-file-input real-file-input sr-only">
+
+                            <button type="button"
+                                    onclick="toggleAttachMenu(this)"
+                                    class="attach-trigger-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-semibold transition shadow-2xs">
+                                <i class="fa-solid fa-paperclip text-teal-600"></i>
+                                <span class="attach-btn-label">Lampirkan Nota</span>
+                                <i class="fa-solid fa-chevron-down text-[9px] text-slate-400 ml-0.5"></i>
+                            </button>
+
+                            <div class="attach-menu hidden fixed w-48 rounded-xl bg-white border border-slate-200 shadow-xl py-1.5 z-50">
+                                <button type="button"
+                                        onclick="triggerDocumentPicker(this)"
+                                        class="w-full px-3.5 py-2 text-left text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 transition">
+                                    <i class="fa-solid fa-folder-open text-amber-500 w-4 text-center"></i>
+                                    <span>Pilih dari Dokumen</span>
+                                </button>
+                                <button type="button"
+                                        onclick="triggerCameraPicker(this)"
+                                        class="w-full px-3.5 py-2 text-left text-xs text-slate-700 hover:bg-teal-50 hover:text-teal-800 flex items-center gap-2.5 transition">
+                                    <i class="fa-solid fa-camera text-teal-600 w-4 text-center"></i>
+                                    <span>Ambil Foto (Kamera)</span>
+                                </button>
+                            </div>
+
+                            <div class="attach-status hidden mt-1.5 flex items-center justify-between gap-1.5 px-2.5 py-1 rounded-md bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-800 font-medium">
+                                <span class="inline-flex items-center gap-1 min-w-0">
+                                    <i class="fa-solid fa-check-circle text-emerald-600 shrink-0"></i>
+                                    <span class="attach-file-info truncate"></span>
+                                </span>
+                                <button type="button" onclick="previewPickedAttachment(this)" title="Lihat hasil foto/dokumen"
+                                        class="px-1.5 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-semibold transition">
+                                    <i class="fa-solid fa-eye mr-0.5"></i>Lihat
+                                </button>
+                                <button type="button" onclick="clearAttachment(this)" title="Hapus lampiran"
+                                        class="text-slate-400 hover:text-rose-600 shrink-0 px-1">
+                                    <i class="fa-solid fa-xmark"></i>
+                                </button>
+                            </div>
+                        </div>
                     </div>
                     <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-teal-700 cursor-pointer select-none">
                         <input type="checkbox" name="new_items[${idx}][merge_receipt]" value="1"
