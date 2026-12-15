@@ -13,6 +13,7 @@ class Proposal extends Model
     public const STATUS_WAITING_APPROVAL    = 'WAITING_APPROVAL';    // Menunggu Persetujuan
     public const STATUS_WAITING_DISBURSEMENT= 'WAITING_DISBURSEMENT';// Menunggu Pencairan
     public const STATUS_COMPLETED           = 'COMPLETED';           // Selesai
+    public const STATUS_REJECTED            = 'REJECTED';
     public const STATUS_DISBURSED = self::STATUS_COMPLETED;
 
     protected $fillable = [
@@ -32,11 +33,15 @@ class Proposal extends Model
         'escalated_to_id',
         'disbursement_note',
         'disbursed_at',
+        'rejection_note',
+        'rejected_by',
+        'rejected_at',
     ];
 
     protected $casts = [
         'submission_date' => 'date',
         'disbursed_at' => 'datetime',
+        'rejected_at' => 'datetime',
     ];
 
     public function user(): BelongsTo
@@ -73,5 +78,15 @@ class Proposal extends Model
     {
         return $this->lpjReport?->status === 'APPROVED'
             && !$this->lpjReport?->hasPendingReimbursement();
+    }
+
+    public function rejector(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'rejected_by');
+    }
+
+    public function isRejected(): bool
+    {
+        return $this->status === self::STATUS_REJECTED;
     }
 }

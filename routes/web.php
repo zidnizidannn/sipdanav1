@@ -51,6 +51,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/proposals/{proposal}/approve', [ProposalController::class, 'approve'])->name('proposals.approve');
         Route::post('/proposals/{proposal}/escalate', [ProposalController::class, 'escalate'])->name('proposals.escalate');
         Route::post('/proposals/{proposal}/disburse', [ProposalController::class, 'disburse'])->name('proposals.disburse');
+        Route::post('/proposals/{proposal}/reject', [ProposalController::class, 'reject'])->name('proposals.reject');
 
         Route::get('/proposals/{proposal}/lpj', [LpjController::class, 'show'])->name('lpj.show');
         Route::post('/proposals/{proposal}/lpj/receipts', [LpjController::class, 'uploadReceipt'])->name('lpj.receipts.store');

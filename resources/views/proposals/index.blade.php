@@ -18,6 +18,7 @@
             'WAITING_APPROVAL'     => ['label' => 'Menunggu Persetujuan', 'cls' => 'bg-sky-50 text-sky-800 border-sky-200',        'dot' => 'bg-sky-500'],
             'WAITING_DISBURSEMENT' => ['label' => 'Menunggu Pencairan',   'cls' => 'bg-emerald-50 text-emerald-800 border-emerald-200', 'dot' => 'bg-emerald-500'],
             'COMPLETED'            => ['label' => 'Selesai',              'cls' => 'bg-teal-900 text-white border-teal-900',       'dot' => 'bg-teal-300'],
+            'REJECTED' => ['label' => 'Ditolak', 'cls' => 'bg-rose-900 text-white border-rose-900', 'dot' => 'bg-rose-300'],
         ];
     @endphp
 
@@ -82,8 +83,8 @@
         </div>
     </div>
 
-    {{-- Baris 1: 6 Kartu Tahapan Pengajuan (Sejajar & Seragam) --}}
-    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
+    {{-- Baris 1: 7 Kartu Tahapan Pengajuan (Sejajar & Seragam) --}}
+    <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
         <a href="{{ route('proposals.index', ['status' => 'WAITING_EXAMINATION']) }}"
            class="bg-white rounded-xl border {{ request('status') === 'WAITING_EXAMINATION' ? 'border-amber-400 ring-2 ring-amber-100' : 'border-slate-200 hover:border-slate-300' }} p-4 transition">
             <p class="text-xs font-medium text-slate-500">Menunggu Pemeriksaan</p>
@@ -117,6 +118,13 @@
             <p class="text-xs font-medium text-slate-500">Dana Cair</p>
             <p class="text-2xl font-bold text-teal-700 mt-2">{{ $stats['completed'] }}</p>
             <p class="text-[11px] text-slate-400 mt-1">Menunggu / proses LPJ</p>
+        </a>
+
+        <a href="{{ route('proposals.index', ['status' => 'REJECTED']) }}"
+           class="bg-white rounded-xl border {{ request('status') === 'REJECTED' ? 'border-rose-600 ring-2 ring-rose-100' : 'border-slate-200 hover:border-rose-300' }} p-4 transition">
+            <p class="text-xs font-medium text-rose-700">Ditolak</p>
+            <p class="text-2xl font-bold text-rose-700 mt-2">{{ $stats['rejected'] ?? 0 }}</p>
+            <p class="text-[11px] text-slate-400 mt-1">Ditolak Pemberi Anggaran</p>
         </a>
 
         <a href="{{ route('proposals.index', ['stage' => 'lpj_completed']) }}"
@@ -166,6 +174,7 @@
                     <option value="{{ route('proposals.index', ['status' => 'WAITING_APPROVAL']) }}" @selected($activeStatus === 'WAITING_APPROVAL')>Menunggu Persetujuan</option>
                     <option value="{{ route('proposals.index', ['status' => 'WAITING_DISBURSEMENT']) }}" @selected($activeStatus === 'WAITING_DISBURSEMENT')>Menunggu Pencairan</option>
                     <option value="{{ route('proposals.index', ['status' => 'COMPLETED']) }}" @selected($activeStatus === 'COMPLETED')>Selesai</option>
+                    <option value="{{ route('proposals.index', ['status' => 'REJECTED']) }}" @selected($activeStatus === 'REJECTED')>Ditolak</option>
                 </select>
             </div>
         </div>

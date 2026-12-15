@@ -6,6 +6,7 @@ use App\Models\PriceCap;
 use App\Models\Proposal;
 use App\Models\ProposalHistory;
 use App\Models\User;
+use App\Services\FileCompressionService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -40,7 +41,8 @@ class ProposalController extends Controller
         // Ambil seluruh data sesuai peran DULU untuk angka 6 kartu statistik
         $allProposals = $query->get();
         $lpjCompletedProposals = $allProposals->filter(fn ($p) => $p->isLpjCompleted())->values();
-        $activeProposals = $allProposals->reject(fn ($p) => $p->isLpjCompleted())->values();
+        $rejectedProposals = $allProposals->filter(fn ($p) => $p->isRejected())->values();
+        $activeProposals = $allProposals->reject(fn ($p) => $p->isLpjCompleted() || $p->isRejected())->values();
 
         $stats = [
             'waiting_examination'   => $activeProposals->where('status', Proposal::STATUS_WAITING_EXAMINATION)->count(),
@@ -48,6 +50,7 @@ class ProposalController extends Controller
             'waiting_approval'      => $activeProposals->where('status', Proposal::STATUS_WAITING_APPROVAL)->count(),
             'waiting_disbursement'  => $activeProposals->where('status', Proposal::STATUS_WAITING_DISBURSEMENT)->count(),
             'completed'             => $activeProposals->where('status', Proposal::STATUS_COMPLETED)->count(),
+            'rejected'              => $rejectedProposals->count(),
             'lpj_completed'         => $lpjCompletedProposals->count(),
             'lpj_completed_nominal' => $lpjCompletedProposals->sum(
                 fn ($p) => (float) ($p->lpjReport?->total_actual ?? $p->lpjReport?->disbursed_amount ?? 0)
@@ -59,6 +62,8 @@ class ProposalController extends Controller
         // Baru filter daftar tabel jika user mengklik kartu/dropdown status
         if ($request->query('stage') === 'lpj_completed') {
             $proposals = $lpjCompletedProposals;
+        } elseif ($request->input('status') === Proposal::STATUS_REJECTED) {
+            $proposals = $rejectedProposals;
         } elseif ($request->filled('status')) {
             $proposals = $activeProposals->where('status', (string) $request->input('status'))->values();
         } else {
@@ -102,7 +107,10 @@ class ProposalController extends Controller
 
         $attachmentPath = null;
         if ($request->hasFile('attachment')) {
-            $attachmentPath = $request->file('attachment')->store('attachments', 'public');
+            $attachmentPath = FileCompressionService::compressAndStore(
+                $request->file('attachment'),
+                'attachments'
+            );
         }
 
         if ($request->user()->hasLockedDisbursementAccount()) {
@@ -165,6 +173,8 @@ class ProposalController extends Controller
      */
     public function examine(Request $request, Proposal $proposal)
     {
+        abort_if($proposal->isRejected(), 403, 'Pengajuan yang sudah ditolak tidak dapat diproses lagi.');
+
         /** @var User $user */
         $user = Auth::user();
         abort_unless($this->canExamine($user, $proposal), 403, 'Anda tidak berhak memeriksa pengajuan ini.');
@@ -281,7 +291,10 @@ class ProposalController extends Controller
 
         $attachmentPath = $proposal->attachment_path;
         if ($request->hasFile('attachment')) {
-            $attachmentPath = $request->file('attachment')->store('attachments', 'public');
+            $attachmentPath = FileCompressionService::compressAndStore(
+                $request->file('attachment'),
+                'attachments'
+            );
         }
 
         DB::transaction(function () use ($proposal, $validated, $preparedItems, $attachmentPath, $user) {
@@ -317,6 +330,8 @@ class ProposalController extends Controller
      */
     public function approve(Request $request, Proposal $proposal)
     {
+        abort_if($proposal->isRejected(), 403, 'Pengajuan yang sudah ditolak tidak dapat diproses lagi.');
+
         /** @var User $user */
         $user = Auth::user();
         abort_unless($this->canApprove($user, $proposal), 403, 'Anda tidak berhak menyetujui pengajuan ini.');
@@ -433,6 +448,8 @@ class ProposalController extends Controller
      */
     public function escalate(Request $request, Proposal $proposal)
     {
+        abort_if($proposal->isRejected(), 403, 'Pengajuan yang sudah ditolak tidak dapat diproses lagi.');
+
         /** @var User $user */
         $user = Auth::user();
         abort_unless(
@@ -513,6 +530,8 @@ class ProposalController extends Controller
      */
     public function disburse(Request $request, Proposal $proposal)
     {
+        abort_if($proposal->isRejected(), 403, 'Pengajuan yang sudah ditolak tidak dapat diproses lagi.');
+        
         /** @var User $user */
         $user = Auth::user();
         abort_unless($user->isKu(), 403, 'Hanya KU (Keuangan) yang dapat mencairkan dana.');
@@ -548,6 +567,55 @@ class ProposalController extends Controller
         return redirect()
             ->route('proposals.show', $proposal)
             ->with('success', "Dana untuk {$proposal->code} telah ditandai cair dan selesai.");
+    }
+
+    public function reject(Request $request, Proposal $proposal)
+    {
+        /** @var User $user */
+        $user = Auth::user();
+
+        // Kunci otorisasi khusus Pemberi Anggaran
+        abort_unless(
+            $user->role_code === 'PEMBERI_ANGGARAN',
+            403,
+            'Hanya Pemberi Anggaran yang berwenang menolak pengajuan.'
+        );
+
+        abort_unless(
+            in_array($proposal->status, [Proposal::STATUS_WAITING_EXAMINATION, Proposal::STATUS_WAITING_APPROVAL]),
+            403,
+            'Pengajuan pada status saat ini tidak dapat ditolak.'
+        );
+
+        $validated = $request->validate([
+            'rejection_note' => ['required', 'string', 'min:5', 'max:1000'],
+        ], [
+            'rejection_note.required' => 'Alasan penolakan wajib diisi.',
+            'rejection_note.min'      => 'Alasan penolakan minimal 5 karakter.',
+        ]);
+
+        DB::transaction(function () use ($proposal, $validated, $user) {
+            $note = trim($validated['rejection_note']);
+
+            $proposal->update([
+                'status'         => Proposal::STATUS_REJECTED,
+                'rejection_note' => $note,
+                'rejected_by'    => $user->id,
+                'rejected_at'    => now(),
+            ]);
+
+            ProposalHistory::create([
+                'proposal_id' => $proposal->id,
+                'actor_id'    => $user->id,
+                'actor_label' => $user->name,
+                'action'      => 'Pengajuan Ditolak',
+                'note'        => $note,
+            ]);
+        });
+
+        return redirect()
+            ->route('proposals.show', $proposal)
+            ->with('success', 'Pengajuan berhasil ditolak dan catatan penolakan telah dicatat.');
     }
 
     // =========================================================================

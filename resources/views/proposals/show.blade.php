@@ -39,6 +39,7 @@
             'WAITING_APPROVAL'     => ['label' => 'Menunggu Persetujuan', 'cls' => 'bg-sky-50 text-sky-800 border-sky-200',        'dot' => 'bg-sky-500'],
             'WAITING_DISBURSEMENT' => ['label' => 'Menunggu Pencairan',   'cls' => 'bg-emerald-50 text-emerald-800 border-emerald-200', 'dot' => 'bg-emerald-500'],
             'COMPLETED'            => ['label' => 'Selesai',              'cls' => 'bg-teal-900 text-white border-teal-900',       'dot' => 'bg-teal-300'],
+            'REJECTED' => ['label' => 'Ditolak', 'cls' => 'bg-rose-900 text-white border-rose-900', 'dot' => 'bg-rose-300'],
         ];
         $st = $proposal->isLpjCompleted()
             ? ['label' => 'Selesai (LPJ)', 'cls' => 'bg-emerald-100 text-emerald-800 border-emerald-200', 'dot' => 'bg-emerald-600']
@@ -88,6 +89,25 @@
                         {{ auth()->id() === $proposal->user_id ? 'Isi / Kelola LPJ' : 'Buka Dokumen LPJ' }}
                     </a>
                 </div>
+            </div>
+        @endif
+
+        @if($proposal->isRejected())
+            <div class="mb-6 p-4 rounded-xl bg-rose-50 border-2 border-rose-300 space-y-1.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-rose-900 uppercase tracking-wide">
+                        <i class="fa-solid fa-circle-xmark text-rose-600 mr-1.5"></i> Pengajuan Ditolak oleh Pemberi Anggaran
+                    </span>
+                    @if($proposal->rejected_at)
+                        <span class="text-[11px] text-rose-700 font-medium">
+                            {{ $proposal->rejected_at->format('d/m/Y H:i') }}
+                            @if($proposal->rejector) &bull; {{ $proposal->rejector->name }} @endif
+                        </span>
+                    @endif
+                </div>
+                <p class="text-xs text-rose-900 bg-white p-3 rounded-lg border border-rose-200">
+                    <strong>Alasan Penolakan:</strong> {{ $proposal->rejection_note }}
+                </p>
             </div>
         @endif
 
@@ -344,6 +364,38 @@
                                 </div>
                             </div>
                         </form>
+
+                        @if($user->role_code === 'PEMBERI_ANGGARAN' && in_array($proposal->status, ['WAITING_EXAMINATION', 'WAITING_APPROVAL']))
+                            <div class="p-5 bg-rose-50/60 border-t border-rose-200">
+                                <form action="{{ route('proposals.reject', $proposal) }}" method="POST" class="space-y-3">
+                                    @csrf
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="text-xs font-bold text-rose-900">
+                                            <i class="fa-solid fa-ban mr-1"></i> Tolak Pengajuan
+                                        </span>
+                                        <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-700 text-[10px] font-bold uppercase">
+                                            Permanen
+                                        </span>
+                                    </div>
+                                    <p class="text-[11px] text-rose-800">
+                                        Gunakan tombol ini jika pengajuan tidak disetujui dan tidak perlu direvisi ulang oleh pengaju.
+                                    </p>
+                                    <div>
+                                        <textarea name="rejection_note" rows="2" required
+                                                  placeholder="Wajib isi alasan penolakan pengajuan..."
+                                                  class="w-full px-3 py-2 rounded-lg border border-rose-300 bg-white text-xs focus:outline-none focus:border-rose-600">{{ old('rejection_note') }}</textarea>
+                                    </div>
+                                    <div class="flex justify-end">
+                                        <button type="submit"
+                                                onclick="return confirm('Yakin ingin MENOLAK pengajuan #{{ $proposal->code }} secara permanen?')"
+                                                class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition">
+                                            Tolak Pengajuan
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        @endif
+                        
                     @else
                         {{-- Tampilan Read-Only Item --}}
                         <div class="divide-y divide-slate-100">

@@ -8,6 +8,7 @@ use App\Models\LpjReport;
 use App\Models\Proposal;
 use App\Models\ProposalHistory;
 use App\Models\User;
+use App\Services\FileCompressionService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -97,7 +98,10 @@ class LpjController extends Controller
             if ($returnProofPath) {
                 Storage::disk('public')->delete($returnProofPath);
             }
-            $returnProofPath = $request->file('return_transfer_proof')->store("lpj-returns/{$proposal->id}", 'public');
+            $returnProofPath = FileCompressionService::compressAndStore(
+                $request->file('return_transfer_proof'),
+                "lpj-returns/{$proposal->id}"
+            );
         }
 
         DB::transaction(function () use ($request, $proposal, $lpj, $validated, $returnProofPath) {
@@ -116,7 +120,7 @@ class LpjController extends Controller
             $uploadedMergedReceipt = null;
             if ($request->hasFile('merged_receipt_file')) {
                 $file = $request->file('merged_receipt_file');
-                $path = $file->store("lpj-receipts/{$proposal->id}", 'public');
+                $path = FileCompressionService::compressAndStore($file, "lpj-receipts/{$proposal->id}");
 
                 $uploadedMergedReceipt = $lpj->receipts()->create([
                     'title'         => 'Nota Gabungan',
@@ -145,7 +149,7 @@ class LpjController extends Controller
 
                     if ($request->hasFile("items.{$itemId}.receipt_file")) {
                         $file = $request->file("items.{$itemId}.receipt_file");
-                        $path = $file->store("lpj-receipts/{$proposal->id}", 'public');
+                        $path = FileCompressionService::compressAndStore($file, "lpj-receipts/{$proposal->id}");
 
                         $newRc = $lpj->receipts()->create([
                             'title'         => 'Nota - ' . $item->name,
@@ -172,7 +176,7 @@ class LpjController extends Controller
 
                 if (!$isMerged && $request->hasFile("new_items.{$idx}.receipt_file")) {
                     $file = $request->file("new_items.{$idx}.receipt_file");
-                    $path = $file->store("lpj-receipts/{$proposal->id}", 'public');
+                    $path = FileCompressionService::compressAndStore($file, "lpj-receipts/{$proposal->id}");
 
                     $newRc = $lpj->receipts()->create([
                         'title'         => 'Nota - ' . trim($row['name']),
@@ -350,7 +354,10 @@ class LpjController extends Controller
             'reimbursement_proof.required' => 'Bukti transfer penggantian dana talangan wajib diunggah.',
         ]);
 
-        $path = $request->file('reimbursement_proof')->store("lpj-reimbursements/{$proposal->id}", 'public');
+        $path = FileCompressionService::compressAndStore(
+            $request->file('reimbursement_proof'),
+            "lpj-reimbursements/{$proposal->id}"
+        );
 
         DB::transaction(function () use ($proposal, $lpj, $validated, $path, $user) {
             $lpj->update([
